@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku lógico</title>
+<meta name="theme-color" content="#1f3fd0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<script>
+/* Modo app (PWA): solo fuera del visor de Claude */
+(function(){var A=!!window.claude;try{A=A||window.top!==window}catch(e){A=true}window.__ART=A;
+ if(A||location.protocol==='file:')return;
+ [['manifest','manifest.webmanifest'],['apple-touch-icon','icons/apple-touch-icon.png'],['icon','icons/icon.svg']].forEach(function(x){var l=document.createElement('link');l.rel=x[0];l.href=x[1];document.head.appendChild(l)});
+ if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});})();
+</script>
+<meta name="claude:search" content="Juego de sudoku sin anuncios para entrenar la agilidad mental: 60 niveles en cada modo (fácil, medio, difícil y experto) graduados por las técnicas que exige cada tablero, más variantes Diagonal y Killer (jaulas con sumas). Incluye prueba de nivel, reto del día, sprint de 60 segundos, modo memoria, entrenamiento por técnicas, logros y análisis tras cada partida. Las pistas explican paso a paso el razonamiento. Tablero blanco sobre fondo azul cobalto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--field:light-dark(#1f3fd0,#0a1440);--field2:light-dark(#1a36b8,#081033);--onf:#fff;--onf2:light-dark(#d3dcff,#9fb0f0);--glass:rgba(255,255,255,.13);--glass2:rgba(255,255,255,.22);
+--paper:light-dark(#fff,#111a44);--ink:light-dark(#0f1533,#e8ecff);--mute:light-dark(#525a7a,#a6b0d8);
+--thin:light-dark(#c9d0ea,#2a3672);--thick:light-dark(#0f1533,#8091e0);
+--peer:light-dark(#e6ecff,#1a2760);--sel:#1f3fd0;--same:light-dark(#b4c4ff,#3b52b8);
+--user:light-dark(#1f3fd0,#9db2ff);--bad:light-dark(#c4162f,#ff7088);--badbg:light-dark(#ffe1e6,#4a1530);
+--acc:#ff6a3d;--accbg:light-dark(#ffe3d8,#4b2418);--soft:light-dark(#f2f4ff,#0d1538);--gold:#f5a800;--dgc:light-dark(rgba(255,106,61,.10),rgba(255,106,61,.13));--bar:light-dark(#1f3fd0,#7d97ff);--solid:light-dark(#1f3fd0,#3552e6)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 80% at 50% 0%,var(--field) 40%,var(--field2));color:var(--onf);font:16px/1.45 Lexend,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;white-space:nowrap}
+button:focus-visible,.cell:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clamp2{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#app{height:100dvh;max-width:1180px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column}
+.view{display:none;flex:1;min-height:0;flex-direction:column;gap:10px}.view.on{display:flex}
+/* barra superior */
+.top{display:flex;align-items:center;gap:10px;min-height:48px;flex:none}
+.top h1{font-size:clamp(22px,5.5vw,30px);margin:0;font-weight:700;letter-spacing:-.02em;flex:1}
+.top h1 span{color:var(--acc)}
+.top h2{font-size:clamp(19px,4.6vw,24px);margin:0;font-weight:600;flex:1}
+.top .meta{font-size:14px;color:var(--onf2);flex:none}
+.ib{width:44px;height:44px;flex:none;border-radius:14px;background:var(--glass);display:grid;place-items:center;color:#fff}
+.ib:hover{background:var(--glass2)}
+.ttl{flex:1;display:flex;flex-direction:column;line-height:1.2}
+#lbl{font-size:15px;font-weight:600}
+.ttl small{font-size:12.5px;color:var(--onf2)}.ttl small b{color:#fff;font-weight:600}
+#time{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}#time.warn{color:#ffb199}
+/* contenido de pantallas */
+.body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.sheet{background:var(--paper);color:var(--ink);border-radius:20px;padding:clamp(12px,2.5vw,20px);box-shadow:0 12px 30px rgba(0,0,30,.25)}
+.seg{display:flex;gap:4px;background:var(--glass);padding:4px;border-radius:14px;flex:none}
+.seg button{flex:1;min-height:40px;padding:0 6px;border-radius:10px;font-weight:500;font-size:14.5px;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.seg button[aria-pressed=true]{background:#fff;color:#1f3fd0}
+.sheet .seg{background:var(--soft)}.sheet .seg button{color:var(--ink)}.sheet .seg button[aria-pressed=true]{background:var(--solid);color:#fff}
+/* inicio */
+.hero{background:var(--paper);color:var(--ink);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 14px 34px rgba(0,0,30,.3);flex:none}
+.hero .k{margin:0}
+.hero h2{margin:0;font-size:clamp(20px,5vw,26px);line-height:1.15}
+.hero p.why2{margin:0;font-size:14px;color:var(--mute)}
+.hero .row{display:flex;gap:8px;margin-top:4px}
+.big{min-height:54px;border-radius:16px;font-size:18px;font-weight:700;letter-spacing:.02em;flex:1;padding:0 14px;overflow:hidden;text-overflow:ellipsis}
+.big.pri{background:var(--acc);color:#fff;box-shadow:0 6px 0 #d94a20}
+.big.pri:active{transform:translateY(3px);box-shadow:0 3px 0 #d94a20}
+.big.sec{background:var(--soft);color:var(--ink);font-weight:600;font-size:16px}
+.vchip{display:flex;gap:4px}.vchip button{flex:1;font-size:13px;min-height:32px;padding:0 6px;border-radius:999px;border:1.5px solid var(--thin);overflow:hidden;text-overflow:ellipsis}
+.vchip button[aria-pressed=true]{background:var(--solid);color:#fff;border-color:var(--solid)}
+.tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(62px,1fr);gap:8px}
+.tile{background:var(--glass);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;text-align:left;color:#fff;transition:background .15s,transform .1s;overflow:hidden}
+.tile b,.tile small{max-width:100%;white-space:nowrap}
+.tile:hover{background:var(--glass2)}.tile:active{transform:scale(.97)}
+.tile .ic{width:34px;height:34px;margin-bottom:2px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.tile .ic.o{background:var(--acc)}
+.tile b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.tile small{font-size:12.5px;color:var(--onf2);overflow:hidden;text-overflow:ellipsis}
+.homegrid{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+@media(min-width:900px) and (min-height:560px){.tile{padding:16px 20px;gap:6px}.tile b{font-size:19px}.tile small{font-size:14px}.tile .ic{width:46px;height:46px;border-radius:14px}.tile .ic svg{width:26px;height:26px}}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px) and (min-height:560px){.homegrid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:14px}.homegrid .row{flex-direction:column}.homegrid .hero{align-self:stretch;justify-content:center;padding:24px}.homegrid .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h2{font-size:30px}}
+/* juego */
+.pl{flex:1;min-height:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"b" "i" "t" "p"}
+.bwrap{grid-area:b;position:relative;justify-self:center;width:min(100%,calc(100dvh - 350px),600px);min-width:240px}
+.panel>.acts:last-child{position:sticky;bottom:-12px;margin:8px -14px -12px;padding:8px 14px 10px;background:var(--paper);border-top:1px solid var(--thin)}
+.info{grid-area:i;min-height:0;display:flex;flex-direction:column;gap:6px}
+.tools{grid-area:t;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pad{grid-area:p;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+@media(min-width:900px){.pl{grid-template-columns:auto minmax(300px,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"b t" "b p" "b i";column-gap:clamp(14px,2.5vw,28px);row-gap:10px}
+ .bwrap{width:min(calc(100dvh - 90px),calc(100vw - 440px),660px);align-self:start}
+ .pad{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pad button{height:clamp(52px,9dvh,72px)!important}}
+.board{container-type:inline-size;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));aspect-ratio:1;background:var(--paper);border:3px solid var(--thick);border-radius:14px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,30,.35);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.cell{position:relative;display:grid;place-items:center;border-right:1px solid var(--thin);border-bottom:1px solid var(--thin);color:var(--ink);font-size:6.4cqw;font-weight:500;cursor:pointer;line-height:1;transition:background .12s}
+.cell.c2,.cell.c5{border-right:2.5px solid var(--thick)}.cell.c8{border-right:0}
+.cell.r2,.cell.r5{border-bottom:2.5px solid var(--thick)}.cell.r8{border-bottom:0}
+.cell.peer{background:var(--peer)}
+.cell.same{background:var(--same);font-weight:700}
+.cell.sel{background:var(--sel);color:#fff}.cell.sel .notes{color:#dfe6ff}
+.cell.u{color:var(--user);font-weight:400}.cell.sel.u{color:#fff}
+.cell.bad{color:var(--bad);background:var(--badbg)}
+.cell.g{font-weight:600}
+.notes{position:absolute;inset:6%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:2.5cqw;font-weight:400;color:var(--mute)}
+.notes span{display:grid;place-items:center}
+.notes span.hi{color:var(--user);font-weight:700;background:var(--same);border-radius:4px}
+.notes span.x{color:var(--bad);text-decoration:line-through;font-weight:700}
+.notes span.k{color:var(--acc);font-weight:700}
+.cell.h-area{background:var(--accbg)}
+.cell.h-x::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(196,22,47,.25) 5px 7px)}
+.cell.h-blk{box-shadow:inset 0 0 0 3px var(--user);border-radius:6px}
+.cell.h-key{background:var(--accbg);box-shadow:inset 0 0 0 2px var(--acc)}
+.cell.h-tgt{background:var(--acc);color:#fff}.cell.h-tgt .notes{color:#fff}
+.cell.h-elim{box-shadow:inset 0 0 0 3px var(--bad)}
+.cell.pop{animation:pop .35s ease}
+@keyframes pop{50%{transform:scale(1.18)}}
+.dgm{position:absolute;inset:0;background:var(--dgc);pointer-events:none}
+.cg{position:absolute;border:0 dashed color-mix(in srgb,var(--ink) 60%,transparent);pointer-events:none}
+.cs{position:absolute;top:2px;left:3px;font-size:max(9px,2.1cqw);font-weight:600;line-height:1;color:var(--ink);pointer-events:none}
+.cell.sel .cs,.cell.h-tgt .cs{color:#fff}.cell .v{position:relative}
+.board.killer .notes{inset:22% 5% 3% 5%}.board.killer .cell{font-size:5.8cqw}
+.cell.flash{animation:fl .7s ease}@keyframes fl{35%{background:var(--same)}}
+.cell.hid{color:transparent}.cell.hid::before{content:"";position:absolute;width:16%;aspect-ratio:1;border-radius:50%;background:var(--thin)}
+.over{position:absolute;inset:0;display:none;place-items:center;text-align:center;background:color-mix(in srgb,var(--field) 84%,transparent);border-radius:14px;padding:20px;backdrop-filter:blur(6px)}
+.over.on{display:grid}
+.over p{margin:8px 0 16px;color:var(--onf2)}
+.over strong{font-size:24px;display:block}
+.spin{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;margin:0 auto 14px;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.cta{min-height:48px;padding:0 22px;border-radius:999px;background:#fff;color:#1f3fd0;font-weight:600}
+.tool{height:clamp(46px,7dvh,58px);border-radius:14px;background:var(--glass);display:grid;justify-items:center;align-content:center;gap:2px;font-size:11.5px;color:var(--onf);padding:0 2px;overflow:hidden}
+.tool span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tool svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool[aria-pressed=true]{background:#fff;color:#1f3fd0}.tool[aria-pressed=true] svg{stroke:#1f3fd0}
+.tool.hint{background:var(--acc)}.tool:disabled{opacity:.35;cursor:default}
+.pad button{height:clamp(46px,7.4dvh,62px);border-radius:12px;background:#fff;color:#1f3fd0;font-size:clamp(21px,5.6vw,28px);font-weight:600;display:grid;place-items:center;line-height:1;position:relative;padding-bottom:10px;box-shadow:0 3px 0 rgba(0,0,40,.25)}
+.pad button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,40,.25)}
+.pad button small{position:absolute;bottom:4px;font-size:10.5px;font-weight:400;color:#6b78b8}
+.pad button.done{opacity:.3}
+.pad.notes button{background:rgba(255,255,255,.85);font-weight:400}
+.panel{background:var(--paper);color:var(--ink);border-radius:16px;padding:12px 14px;flex:1;min-height:0;overflow:auto;box-shadow:0 10px 30px rgba(0,0,30,.25);scrollbar-width:thin;font-size:14.5px}
+.panel:empty{display:none}
+.panel h2{font-size:17px;margin:0 0 4px;line-height:1.25}
+.k{font-size:12.5px;color:var(--acc);font-weight:600;margin:0 0 2px}
+.panel p{margin:0 0 6px}
+.panel ul{margin:4px 0 8px;padding-left:18px}
+.panel li{margin-bottom:3px}
+.why{background:var(--soft);border-radius:12px;padding:8px 11px;font-size:13.5px;margin:6px 0 8px}
+.why b{color:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts button,.btn{min-height:42px;padding:0 16px;border-radius:999px;background:var(--soft);font-weight:500;font-size:14.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.acts button.pri,.btn.pri{background:var(--acc);color:#fff}
+.btn.blue{background:var(--solid);color:#fff}
+.n{font-weight:600;color:var(--user)}
+.cn{font-weight:600;white-space:nowrap}
+.msg{display:none;background:var(--badbg);color:var(--ink);border-radius:12px;padding:8px 12px;font-size:14px;flex:none}
+.msg.on{display:block}
+/* niveles */
+.lvbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.lvinfo{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.lvinfo .btn{flex:none;padding:0 14px}
+.lvinfo p{margin:0;font-size:13.5px;color:var(--mute)}
+.lvinfo b{color:var(--ink);font-size:14px;display:block}
+.lvg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:7px}
+@media(min-width:760px){.lvg{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.lv{border-radius:12px;background:var(--soft);display:grid;place-items:center;align-content:center;font-weight:600;font-size:17px;line-height:1.1;max-height:84px}
+.lv small{font-size:11px;color:var(--gold);letter-spacing:1px;font-weight:400;min-height:12px}
+.lv.done{background:var(--solid);color:#fff}
+.lv.next{box-shadow:inset 0 0 0 3px var(--acc)}
+/* entrenar */
+.tgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr);gap:8px}
+@media(min-width:600px){.tgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.tgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tc{background:var(--glass);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:left;color:#fff;max-height:120px}
+.tc:hover{background:var(--glass2)}
+.tc em{font-style:normal;font-size:11.5px;color:var(--onf2);font-weight:500}
+.tc b{font-size:14.5px;font-weight:600;line-height:1.2}
+.tc small{font-size:12px;color:var(--onf2)}
+.tc.rec{background:#fff;color:#1f3fd0}.tc.rec em{color:var(--acc)}.tc.rec small{color:#525a7a}
+.lvl{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--solid);color:#fff}
+.lvl.rec{background:var(--acc)}
+/* logros */
+.prog{height:10px;background:var(--glass);border-radius:99px;overflow:hidden;flex:none}.prog div{height:100%;background:var(--gold)}
+.achg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(38px,1fr);gap:5px}
+@media(min-width:600px){.achg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){.achg{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.ach{background:var(--glass);border-radius:12px;padding:4px 5px;display:flex;align-items:center;gap:5px;text-align:left;color:#fff;max-height:80px}
+.ach i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#fff;font-style:normal;font-weight:700;font-size:11px;flex:none}
+.ach b{font-size:10.5px;font-weight:500;line-height:1.15;flex:1;hyphens:auto}
+.ach.off{opacity:.6}.ach.off i{background:rgba(255,255,255,.2)}
+/* progreso */
+.bigs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.bigs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bigs div{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:12.5px;color:var(--mute)}
+.bigs b{display:block;font-size:clamp(22px,5vw,30px);color:var(--ink);font-weight:600;line-height:1.1}
+.stab{display:none;flex-direction:column;gap:8px;flex:1;min-height:0}.stab.on{display:flex}
+.sheet.fill{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.bars{display:grid;gap:7px;margin:4px 0}
+.brow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:13px}
+.brow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .tr{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}.brow .tr div{height:100%;background:var(--bar);border-radius:99px}
+.brow .tr div.h{background:var(--acc)}
+.brow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13.5px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--thin);white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:12.5px}
+td:first-child{font-weight:600}
+.trend{display:flex;align-items:flex-end;gap:4px;flex:1;min-height:80px;max-height:220px;border-bottom:1px solid var(--thin)}
+.trend div{flex:1;background:var(--bar);border-radius:4px 4px 0 0;min-height:3px}
+.sub{font-size:13px;color:var(--mute);margin:0}
+.sheet h3{font-size:16px;margin:0}
+.opts{display:flex;flex-direction:column;gap:2px;font-size:15px}
+.opts label{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;border-bottom:1px solid var(--thin)}
+.opts input{width:22px;height:22px;accent-color:#1f3fd0;flex:none}
+.sync{font-size:13px;color:var(--mute)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0}
+.keys kbd{font:inherit;font-weight:600;background:var(--soft);border-radius:6px;padding:1px 8px;text-align:center}
+/* diálogos */
+dialog{border:0;border-radius:22px;padding:20px;width:min(480px,94vw);max-height:92dvh;overflow:auto;background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,40,.5)}
+dialog::backdrop{background:rgba(5,10,40,.6)}
+dialog h2{font-size:clamp(22px,6vw,28px);line-height:1.1;margin:0 0 8px}
+dialog h3{font-size:16px;margin:14px 0 4px}
+dialog p{margin:0 0 8px;font-size:15px}
+.choice{display:grid;gap:8px;margin:12px 0 4px}
+.choice button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 16px;border-radius:16px;background:var(--soft);text-align:left;white-space:normal}
+.choice button b{font-size:16px}.choice button small{font-size:13px;color:var(--mute);text-align:right}
+.choice button.pri{background:var(--solid);color:#fff}.choice button.pri small{color:var(--onf2)}
+.res3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.res3 div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--mute)}
+.res3 b{display:block;font-size:21px;color:var(--ink)}
+.stars{color:var(--gold);font-size:26px;letter-spacing:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .3s;z-index:9;max-width:92vw}
+.toast.on{transform:translate(-50%,0)}
+.toast i{width:34px;height:34px;flex:none;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff}
+@media(max-height:640px){.top{min-height:42px}.ib{width:40px;height:40px}.tile small{display:none}.tile{flex-direction:row;align-items:center;gap:10px}.tile .ic{margin:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.ib.inst{background:var(--acc)}
+.instx p{margin:0 0 6px;font-size:14.5px}.instx a{color:var(--user);font-weight:600;word-break:break-all}
+/* móviles pequeños en vertical */
+@media(orientation:portrait) and (max-height:600px){
+ .hero .why2{display:none}.hero{padding:12px;gap:6px}.big{min-height:46px;font-size:16px}
+ .tiles{grid-auto-rows:minmax(46px,1fr);gap:6px}.tile .ic{width:30px;height:30px}
+ .lvg{grid-auto-rows:minmax(36px,1fr);gap:5px}.lvinfo p{-webkit-line-clamp:1}}
+@media(max-width:360px){.ach{padding:3px 4px;gap:4px}.ach i{width:16px;height:16px;font-size:9px}.ach b{font-size:9.5px}}
+/* pantallas muy grandes */
+@media(min-width:1400px){#app{max-width:1360px}}
+/* horizontal: móvil o tablet tumbados */
+@media(orientation:landscape) and (min-width:560px) and (max-width:899px){
+ .pl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"b t" "b p" "b i";column-gap:14px;row-gap:8px}
+ .bwrap{width:min(calc(100dvh - 76px),calc(100vw - 320px));min-width:200px;align-self:start}
+ .homegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+ .homegrid .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .homegrid .hero{justify-content:center}}
+@media(orientation:landscape) and (max-height:520px){
+ .pad{grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:5px!important}.pad button{height:44px!important;font-size:22px}
+ .tool{height:42px}.view{gap:6px}.top{min-height:40px}
+ .bwrap{width:min(calc(100dvh - 66px),calc(100vw - 330px),660px)!important}
+ .hero{padding:12px}.hero .why2{display:none}.big{min-height:46px}
+ .seg button{min-height:32px}.seg{padding:3px}.sheet{padding:10px 12px}.lvbox{gap:7px}.lvinfo p,.lvbox>.sub{display:none}.lvinfo .btn{min-height:36px}
+ .lvg{grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(34px,1fr);gap:5px}.lv{font-size:15px}.lv small{min-height:0;font-size:9px}.tgrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr)}.tc small{display:none}
+ .achg{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(32px,1fr)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+ <symbol id="i-lv" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+ <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
+ <symbol id="i-cup" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+</defs></svg>
+<div id="app">
+
+ <div class="view" id="v-home">
+  <div class="top"><h1>Sudoku <span>lógico</span></h1><button class="ib inst" id="instb" hidden aria-label="Instalar app"><svg class="i"><use href="#i-dl"/></svg></button><button class="ib" data-go="set" aria-label="Ajustes"><svg class="i"><use href="#i-gear"/></svg></button></div>
+  <div class="homegrid" id="home"></div>
+ </div>
+
+ <div class="view" id="v-play">
+  <div class="top">
+   <button class="ib" data-go="home" aria-label="Volver al inicio"><svg class="i"><use href="#i-back"/></svg></button>
+   <div class="ttl"><span id="lbl" class="ell">Sudoku</span><small class="ell">Errores <b id="errs">0</b> · Pistas <b id="hints">0</b></small></div>
+   <b id="time">00:00</b>
+   <button class="ib" id="pause" aria-label="Pausar"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+  </div>
+  <div class="pl">
+   <div class="bwrap">
+    <div class="board" id="board" role="grid" aria-label="Tablero de sudoku"></div>
+    <div class="over" id="over"><div id="overin"></div></div>
+   </div>
+   <div class="info"><div class="msg" id="msg"></div><div class="panel" id="panel"></div></div>
+   <div class="tools">
+    <button class="tool" id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Deshacer</span></button>
+    <button class="tool" id="erase"><svg viewBox="0 0 24 24"><path d="M20 20H8l-5-5 10-10 8 8-7 7"/><path d="m7 10 7 7"/></svg><span>Borrar</span></button>
+    <button class="tool" id="notesbtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg><span>Notas</span></button>
+    <button class="tool" id="auto"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M9 15h.01M15 15h.01M12 12h.01"/></svg><span>Auto</span></button>
+    <button class="tool hint" id="hintbtn"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg><span>Pista</span></button>
+   </div>
+   <div class="pad" id="pad"></div>
+  </div>
+ </div>
+
+ <div class="view" id="v-menu">
+  <div class="top"><button class="ib" data-go="home" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button><h2>Niveles</h2></div>
+  <div class="lvbox" id="menu"></div>
+ </div>
+
+ <div class="view" id="v-train">
+  <div class="top"><button class="ib" data-go="home" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button><h2>Entrenar</h2><span class="meta">10 posiciones por ronda</span></div>
+  <div class="tgrid" id="train"></div>
+ </div>
+
+ <div class="view" id="v-ach">
+  <div class="top"><button class="ib" data-go="home" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button><h2>Logros</h2><span class="meta" id="achn"></span></div>
+  <div class="prog" id="achp"><div></div></div>
+  <div class="achg" id="ach"></div>
+ </div>
+
+ <div class="view" id="v-stats">
+  <div class="top"><button class="ib" data-go="home" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button><h2>Progreso</h2></div>
+  <div class="seg" id="stabs"><button data-st="0" aria-pressed="true">Resumen</button><button data-st="1" aria-pressed="false">Modos</button><button data-st="2" aria-pressed="false">Técnicas</button></div>
+  <div class="sheet fill">
+   <div class="stab on"><div class="bigs" id="big"></div><h3>Velocidad de escaneo</h3><p class="sub">Segundos por número fácil en tus últimas partidas: cuanto más baja la barra, más rápido.</p><div class="trend" id="trend"></div><p class="sub" id="trendtx"></p></div>
+   <div class="stab"><div style="overflow:auto"><table id="stt"><thead><tr><th>Modo</th><th>Ganadas</th><th>Niveles</th><th>Mejor</th><th>Media</th></tr></thead><tbody></tbody></table></div></div>
+   <div class="stab"><p class="sub">Veces que has aplicado cada técnica en partidas: sin pista (azul) y con pista (naranja).</p><div class="bars" id="mast"></div></div>
+  </div>
+ </div>
+
+ <div class="view" id="v-set">
+  <div class="top"><button class="ib" data-go="home" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button><h2>Ajustes</h2></div>
+  <div class="sheet fill">
+   <div class="opts">
+    <label><input type="checkbox" id="optlimit"> Partida perdida con 3 errores</label>
+    <label><input type="checkbox" id="opthl" checked> Resaltar números iguales</label>
+    <label><input type="checkbox" id="optclean" checked> Borrar notas al colocar un número</label>
+    <label><input type="checkbox" id="optsnd" checked> Sonidos</label>
+   </div>
+   <h3>Instalar como app</h3>
+   <div class="instx" id="instx"></div>
+   <div class="acts" style="margin-top:0"><button id="expb">Copiar mi progreso</button><button id="impb">Pegar progreso</button></div>
+   <h3>Teclado</h3>
+   <div class="keys"><kbd>1–9</kbd><span>Escribir un número</span><kbd>Flechas</kbd><span>Moverte por el tablero</span><kbd>N</kbd><span>Notas</span><kbd>P</kbd><span>Pista</span><kbd>Z</kbd><span>Deshacer</span><kbd>Espacio</kbd><span>Pausa</span></div>
+   <div class="sync" id="sync">Progreso guardado en este navegador.</div>
+   <p class="sub">Sin anuncios.</p>
+  </div>
+ </div>
+
+</div>
+<dialog id="dlg"><div id="dlgin"></div></dialog>
+<div class="toast" id="toast" role="status"><i>★</i><div id="toastin"></div></div>
+
+<script>
+{
+/* ================= MOTOR ================= */
+const B=d=>1<<(d-1), ALL=511;
+const pc=m=>{let n=0;while(m){m&=m-1;n++}return n};
+const digs=m=>{const a=[];for(let d=1;d<=9;d++)if(m&B(d))a.push(d);return a};
+const R=i=>i/9|0, C=i=>i%9, X=i=>(R(i)/3|0)*3+(C(i)/3|0);
+const U=[];
+for(let r=0;r<9;r++)U.push([...Array(9)].map((_,c)=>r*9+c));
+for(let c=0;c<9;c++)U.push([...Array(9)].map((_,r)=>r*9+c));
+for(let b=0;b<9;b++)U.push([...Array(9)].map((_,k)=>((b/3|0)*3+(k/3|0))*9+(b%3)*3+k%3));
+const PEERS=[],SEES=[];
+for(let i=0;i<81;i++){const s=new Set([...U[R(i)],...U[9+C(i)],...U[18+X(i)]]);s.delete(i);PEERS.push([...s]);SEES.push(s)}
+const rngOf=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(a,rng=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function* combos(a,k,s=0,cur=[]){if(cur.length===k){yield cur.slice();return}for(let i=s;i<a.length;i++){cur.push(a[i]);yield* combos(a,k,i+1,cur);cur.pop()}}
+function maskAt(g,i){let m=ALL;for(const p of PEERS[i])if(g[p])m&=~B(g[p]);return m}
+function countSol(g0,limit=2){const g=g0.slice();let n=0;
+ const rec=()=>{let best=-1,bm=0,bc=10;
+  for(let i=0;i<81;i++)if(!g[i]){const m=maskAt(g,i),c=pc(m);if(c<bc){bc=c;best=i;bm=m;if(c<2)break}}
+  if(best<0){n++;return n>=limit}
+  if(!bc)return false;
+  for(const d of digs(bm)){g[best]=d;if(rec())return true}
+  g[best]=0;return false};
+ rec();return n}
+function fullGrid(rng){const g=Array(81).fill(0);
+ const rec=i=>{if(i===81)return true;
+  for(const d of shuffle(digs(maskAt(g,i)),rng)){g[i]=d;if(rec(i+1))return true}g[i]=0;return false};
+ rec(0);return g}
+
+const TECH={hs:{n:'Único oculto',lv:1},ns:{n:'Único desnudo',lv:1},pt:{n:'Intersección apuntadora',lv:2},cl:{n:'Intersección reclamante',lv:2},
+ np:{n:'Pareja desnuda',lv:2},hp:{n:'Pareja oculta',lv:3},nt:{n:'Trío desnudo',lv:3},ht:{n:'Trío oculto',lv:3},xw:{n:'X-Wing',lv:3},xy:{n:'XY-Wing',lv:3},sf:{n:'Pez espada',lv:4}};
+TECH.cg={n:"Combinación de jaula",lv:1};TECH.r45={n:"Regla del 45",lv:2};
+function mkState(g){const s={g:g.slice(),c:Array(81).fill(0)};for(let i=0;i<81;i++)if(!s.g[i])s.c[i]=maskAt(s.g,i);return s}
+function place(s,i,d){s.g[i]=d;s.c[i]=0;for(const p of PEERS[i])s.c[p]&=~B(d)}
+const BOXFIRST=[...Array(27)].map((_,k)=>(k+18)%27);
+/* --- variantes: 'c' clásico, 'd' diagonal, 'k' killer --- */
+let VAR='c',CAGES=[];const CAGEOF=Array(81).fill(-1);
+const DIAG=[[0,10,20,30,40,50,60,70,80],[8,16,24,32,40,48,56,64,72]];
+function setVariant(v,cages){VAR=v||'c';CAGES=VAR==='k'&&cages?cages:[];CAGEOF.fill(-1);CAGES.forEach((c,k)=>c.cells.forEach(i=>CAGEOF[i]=k));
+ U.length=27;if(VAR==='d')U.push(...DIAG.map(a=>a.slice()));
+ BOXFIRST.length=0;for(let u=18;u<U.length;u++)BOXFIRST.push(u);for(let u=0;u<18;u++)BOXFIRST.push(u);
+ for(let i=0;i<81;i++){const s=new Set();for(const u of U)if(u.includes(i))u.forEach(x=>s.add(x));if(CAGEOF[i]>=0)CAGES[CAGEOF[i]].cells.forEach(x=>s.add(x));s.delete(i);PEERS[i]=[...s];SEES[i]=s}}
+const onDiag=i=>R(i)===C(i)||R(i)+C(i)===8;
+/* combinaciones de jaula: dígitos distintos de tamaño n que suman t */
+const CMB={};function cageCombos(n,t){const k=n+'/'+t;if(!CMB[k]){CMB[k]=[];for(const cb of combos([1,2,3,4,5,6,7,8,9],n))if(cb.reduce((a,b)=>a+b,0)===t)CMB[k].push(cb)}return CMB[k]}
+function fCage(s){for(let k=0;k<CAGES.length;k++){const cg=CAGES[k],E=cg.cells.filter(i=>!s.g[i]);if(!E.length)continue;
+ const placed=cg.cells.filter(i=>s.g[i]).map(i=>s.g[i]),rest=cg.sum-placed.reduce((a,b)=>a+b,0),allow=Array(81).fill(0),valid=[];
+ for(const cb of cageCombos(E.length,rest)){if(cb.some(d=>placed.includes(d)))continue;let okc=false;
+  const rec=(j,used)=>{if(j===E.length){okc=true;return true}let any=false;for(const d of cb)if(!(used&B(d))&&s.c[E[j]]&B(d)){if(rec(j+1,used|B(d))){allow[E[j]]|=B(d);any=true}}return any};
+  rec(0,0);if(okc)valid.push(cb)}
+ const el=E.filter(i=>s.c[i]&~allow[i]).map(i=>[i,s.c[i]&~allow[i]]);
+ if(el.length)return{t:'cg',k,cells:cg.cells,sum:cg.sum,placed,valid,elim:el}}}
+function f45(s){if(!CAGES.length)return;
+ for(let u=0;u<27;u++){const inU=new Set(U[u]),touch=[...new Set(U[u].map(i=>CAGEOF[i]))];
+  const inside=touch.filter(k=>CAGES[k].cells.every(i=>inU.has(i))),Sin=inside.reduce((a,k)=>a+CAGES[k].sum,0);
+  const Rc=U[u].filter(i=>!inside.includes(CAGEOF[i])),Re=Rc.filter(i=>!s.g[i]);
+  if(Rc.length&&Re.length===1){const pl=Rc.filter(i=>s.g[i]).reduce((a,i)=>a+s.g[i],0),v=45-Sin-pl,e=Re[0];
+   if(v>=1&&v<=9&&s.c[e]&~B(v))return{t:'r45',kind:'in',u,cell:e,v,Sin,pl,inside,cells:[e],elim:[[e,s.c[e]&~B(v)]]}}
+  const tot=touch.reduce((a,k)=>a+CAGES[k].sum,0),O=[];touch.forEach(k=>CAGES[k].cells.forEach(i=>{if(!inU.has(i))O.push(i)}));
+  const Oe=O.filter(i=>!s.g[i]);
+  if(O.length&&Oe.length===1){const pl=O.filter(i=>s.g[i]).reduce((a,i)=>a+s.g[i],0),v=tot-45-pl,e=Oe[0];
+   if(v>=1&&v<=9&&s.c[e]&~B(v))return{t:'r45',kind:'out',u,cell:e,v,tot,pl,touch,cells:[e],elim:[[e,s.c[e]&~B(v)]]}}}}
+function fHS(s){for(const u of BOXFIRST)for(let d=1;d<=9;d++){let pos=-1,n=0;
+ for(const i of U[u]){if(s.g[i]===d){n=-9;break}if(!s.g[i]&&s.c[i]&B(d)){n++;pos=i}}
+ if(n===1)return{t:'hs',u,d,cell:pos}}}
+function fNS(s){for(let i=0;i<81;i++)if(!s.g[i]&&pc(s.c[i])===1)return{t:'ns',cell:i,d:digs(s.c[i])[0]}}
+function countSingles(s){const set=new Set();for(let i=0;i<81;i++)if(!s.g[i]&&pc(s.c[i])===1)set.add(i);
+ for(let u=0;u<U.length;u++)for(let d=1;d<=9;d++){let pos=-1,n=0;for(const i of U[u]){if(s.g[i]===d){n=-9;break}if(!s.g[i]&&s.c[i]&B(d)){n++;pos=i}}if(n===1)set.add(pos)}
+ return set.size}
+function fInter(s){
+ for(let b=18;b<27;b++)for(let d=1;d<=9;d++){const cells=U[b].filter(i=>!s.g[i]&&s.c[i]&B(d));if(cells.length<2)continue;
+  for(const [f,base] of [[R,0],[C,9]]){const l=f(cells[0]);if(cells.every(i=>f(i)===l)){const line=base+l;
+   const el=U[line].filter(i=>!cells.includes(i)&&!s.g[i]&&s.c[i]&B(d));
+   if(el.length)return{t:'pt',d,u:b,line,cells,elim:el.map(i=>[i,B(d)])}}}}
+ for(let u=0;u<18;u++)for(let d=1;d<=9;d++){const cells=U[u].filter(i=>!s.g[i]&&s.c[i]&B(d));if(cells.length<2)continue;
+  const b=X(cells[0]);if(cells.every(i=>X(i)===b)){const el=U[18+b].filter(i=>!cells.includes(i)&&!s.g[i]&&s.c[i]&B(d));
+   if(el.length)return{t:'cl',d,u,box:18+b,cells,elim:el.map(i=>[i,B(d)])}}}}
+function fNaked(s,n){for(let u=0;u<U.length;u++){const em=U[u].filter(i=>!s.g[i]);if(em.length<=n)continue;
+ const cand=em.filter(i=>pc(s.c[i])>=2&&pc(s.c[i])<=n);
+ for(const cb of combos(cand,n)){let m=0;for(const i of cb)m|=s.c[i];if(pc(m)!==n)continue;
+  const el=em.filter(i=>!cb.includes(i)&&s.c[i]&m).map(i=>[i,s.c[i]&m]);
+  if(el.length)return{t:n===2?'np':'nt',u,cells:cb,m,elim:el}}}}
+function fHidden(s,n){for(let u=0;u<U.length;u++){const em=U[u].filter(i=>!s.g[i]);if(em.length<=n)continue;
+ const pos={},ds=[];for(let d=1;d<=9;d++){const p=em.filter(i=>s.c[i]&B(d));if(p.length>=2&&p.length<=n){pos[d]=p;ds.push(d)}}
+ for(const cb of combos(ds,n)){const un=new Set();cb.forEach(d=>pos[d].forEach(i=>un.add(i)));if(un.size!==n)continue;
+  const dm=cb.reduce((a,d)=>a|B(d),0),cells=[...un];
+  const el=cells.filter(i=>s.c[i]&~dm).map(i=>[i,s.c[i]&~dm]);
+  if(el.length)return{t:n===2?'hp':'ht',u,cells,m:dm,elim:el}}}}
+function fFish(s,n){for(let d=1;d<=9;d++)for(const o of [0,1]){
+ const at=(l,x)=>o?x*9+l:l*9+x, lines=[];
+ for(let l=0;l<9;l++){const xs=[];for(let x=0;x<9;x++){const i=at(l,x);if(!s.g[i]&&s.c[i]&B(d))xs.push(x)}if(xs.length>=2&&xs.length<=n)lines.push([l,xs])}
+ for(const cb of combos(lines,n)){const cx=new Set();cb.forEach(([,xs])=>xs.forEach(x=>cx.add(x)));if(cx.size!==n)continue;
+  const base=cb.map(([l])=>l),el=[];
+  for(const x of cx)for(let l=0;l<9;l++)if(!base.includes(l)){const i=at(l,x);if(!s.g[i]&&s.c[i]&B(d))el.push([i,B(d)])}
+  if(el.length){const cells=[];cb.forEach(([l,xs])=>xs.forEach(x=>cells.push(at(l,x))));return{t:n===2?'xw':'sf',d,o,base,cross:[...cx],cells,elim:el}}}}}
+function fXY(s){for(let p=0;p<81;p++){if(s.g[p]||pc(s.c[p])!==2)continue;const [a,b]=digs(s.c[p]);
+ const w=PEERS[p].filter(q=>!s.g[q]&&pc(s.c[q])===2&&pc(s.c[q]&s.c[p])===1);
+ for(const x of w)for(const y of w){if(x===y)continue;
+  if(!(s.c[x]&B(a))||!(s.c[y]&B(b)))continue;
+  const cx=s.c[x]&~B(a),cy=s.c[y]&~B(b);if(cx!==cy||cx&s.c[p])continue;const z=digs(cx)[0];
+  const el=[];for(let i=0;i<81;i++)if(i!==p&&i!==x&&i!==y&&!s.g[i]&&s.c[i]&B(z)&&SEES[x].has(i)&&SEES[y].has(i))el.push([i,B(z)]);
+  if(el.length)return{t:'xy',pivot:p,x,y,d:z,a,b,cells:[p,x,y],elim:el}}}}
+const ELIMS=[[1,fCage],[2,fInter],[2,f45],[2,s=>fNaked(s,2)],[3,s=>fHidden(s,2)],[3,s=>fNaked(s,3)],[3,s=>fHidden(s,3)],[3,s=>fFish(s,2)],[3,fXY],[4,s=>fFish(s,3)]];
+function findElim(s,maxLv=9){for(const [lv,f] of ELIMS){if(lv>maxLv)break;const r=f(s);if(r)return r}}
+function applyElim(s,st){for(const [i,m] of st.elim)s.c[i]&=~m}
+function solveLogic(p,maxLv=9,onStuck){const s=mkState(p),techs=new Set(),c={};let max=1,guard=0;
+ while(s.g.some(v=>!v)&&guard++<2000){let st=fHS(s)||fNS(s);
+  if(!st){st=findElim(s,maxLv);
+   if(!st){const i=onStuck?onStuck(s):-1;if(i<0)return{ok:false,max,techs,c};place(s,i,onStuck.sol[i]);continue}
+   applyElim(s,st);max=Math.max(max,TECH[st.t].lv)}
+  else place(s,st.cell,st.d);
+  techs.add(st.t);c[st.t]=(c[st.t]||0)+1}
+ return{ok:true,max,techs,c}}
+
+function premises(st,need){const add=(i,m)=>need[i]|=m,others=(u,ex,m)=>U[u].forEach(i=>{if(!ex.includes(i))add(i,m)});
+ switch(st.t){case 'hs':others(st.u,[st.cell],B(st.d));break;case 'ns':add(st.cell,ALL);break;
+  case 'pt':case 'cl':others(st.u,st.cells,B(st.d));break;case 'np':case 'nt':case 'xy':st.cells.forEach(i=>add(i,ALL));break;
+  case 'hp':case 'ht':others(st.u,st.cells,st.m);break;case 'cg':st.cells.forEach(i=>add(i,ALL));break;case 'xw':case 'sf':st.base.forEach(l=>U[(st.o?9:0)+l].forEach(i=>add(i,B(st.d))));break}}
+function prune(chain,final){const need=Array(81).fill(0);premises(final,need);
+ for(let k=chain.length-1;k>=0;k--){const st=chain[k].st;if(st.elim.some(([i,m])=>need[i]&m))premises(st,need);else chain.splice(k,1)}}
+function nextMove(g){const s=mkState(g),chain=[];
+ for(let k=0;k<40;k++){const st=fHS(s)||fNS(s);
+  if(st){prune(chain,st);return{chain,st,cand:s.c.slice(),n:countSingles(s)}}
+  const el=findElim(s);if(!el)return null;chain.push({st:el,cand:s.c.slice()});applyElim(s,el)}
+ return null}
+const CATS={hs:'Único oculto en caja',hsl:'Único oculto en línea',ns:'Único desnudo',int:'Intersección',np:'Pareja desnuda',hp:'Pareja oculta',trio:'Tríos',xw:'X-Wing',xy:'XY-Wing',sf:'Pez espada',hsd:'Único en diagonal',cg:'Combinación de jaula',r45:'Regla del 45'};
+const CATLV={hsd:1,hs:1,hsl:1,ns:1,int:2,np:2,hp:3,trio:3,xw:3,xy:3,sf:4,cg:1,r45:2};
+const T2C={pt:'int',cl:'int',np:'np',hp:'hp',nt:'trio',ht:'trio',xw:'xw',xy:'xy',sf:'sf',cg:'cg',r45:'r45'};
+function catOf(mv){if(!mv)return'ns';if(!mv.chain.length)return mv.st.t==='hs'?(mv.st.u>=18&&mv.st.u<27?'hs':'hsl'):'ns';
+ let b=mv.chain[0].st;for(const c of mv.chain)if(TECH[c.st.t].lv>=TECH[b.t].lv)b=c.st;return T2C[b.t]}
+
+/* --- generación por modos y niveles --- */
+const MODES=[
+ {n:'Fácil',adj:'fácil',target:360,d:'Solo hacen falta únicos ocultos y desnudos, con muchas cifras de partida. Ideal para ganar velocidad de escaneo.',tiers:['Calentamiento','Ritmo','Agilidad']},
+ {n:'Medio',adj:'de nivel medio',target:600,d:'Obliga a usar únicos desnudos: hay momentos en que ningún número tiene un sitio único y hay que mirar desde la celda.',tiers:['Primeros únicos desnudos','Tablero mínimo','Varios únicos desnudos']},
+ {n:'Difícil',adj:'difícil',target:1080,d:'Necesita intersecciones y parejas: hay que trabajar con candidatos (notas).',tiers:['Intersecciones','Parejas desnudas','Cadenas de descartes']},
+ {n:'Experto',adj:'de experto',target:1800,d:'Exige X-Wing, XY-Wing, tríos o parejas ocultas.',tiers:['Una técnica avanzada','Dos técnicas avanzadas','Tres o más']}];
+const L2=r=>(r.c.pt||0)+(r.c.cl||0)+(r.c.np||0), L3=r=>['hp','nt','ht','xw','xy','sf'].reduce((a,t)=>a+(r.c[t]||0),0);
+const KMODES=[
+ {n:'Fácil',adj:'Killer fácil',target:900,maxS:3,maxLv:1,d:'Jaulas pequeñas y algunas cifras de partida. Basta con conocer las combinaciones de suma de cada jaula.',tiers:['Primeras jaulas','Menos cifras','Jaulas de tres']},
+ {n:'Medio',adj:'Killer medio',target:1500,maxS:4,maxLv:2,d:'Jaulas de hasta cuatro celdas. Necesitarás la regla del 45 e intersecciones.',tiers:['Regla del 45','Menos ayudas','Jaulas grandes']},
+ {n:'Difícil',adj:'Killer difícil',target:2400,maxS:5,maxLv:4,d:'Jaulas de hasta cinco celdas y casi sin cifras: combina la regla del 45 con técnicas avanzadas.',tiers:['Desafío','Maestría','Sin red']}];
+const VNAME={c:'Clásico',d:'Diagonal',k:'Killer'};
+const VDESC={c:'Filas, columnas y cajas con los números del 1 al 9.',d:'Como el clásico, pero las dos diagonales largas también deben tener del 1 al 9 sin repetir.',k:'Las jaulas punteadas indican la suma de sus celdas y dentro de una jaula no se repiten números. Casi no hay cifras de partida.'};
+const parseKey=key=>{key=String(key);return/^[dk]/.test(key)?{v:key[0],m:+key.slice(1)}:{v:'c',m:+key}};
+const mkKey=(v,m)=>v&&v!=='c'?v+m:String(m);
+function modeInfo(v,m){if(v==='k')return KMODES[m];const M=MODES[m];return v==='d'?{...M,n:M.n,adj:'diagonal '+M.adj}:M}
+const nbrs=i=>[i-9,i+9,C(i)?i-1:-1,C(i)<8?i+1:-1].filter(x=>x>=0&&x<81);
+function makeCages(sol,rng,maxS){const own=Array(81).fill(-1),cages=[];
+ for(const st of shuffle([...Array(81).keys()],rng)){if(own[st]>=0)continue;
+  const target=2+Math.floor(rng()*(maxS-1)),cells=[st],used=new Set([sol[st]]);own[st]=cages.length;
+  while(cells.length<target){const fr=[];for(const c of cells)for(const nb of nbrs(c))if(own[nb]<0&&!used.has(sol[nb]))fr.push(nb);if(!fr.length)break;
+   const nb=fr[Math.floor(rng()*fr.length)];cells.push(nb);own[nb]=cages.length;used.add(sol[nb])}
+  cages.push({cells:cells.sort((a,b)=>a-b),sum:cells.reduce((a,i)=>a+sol[i],0)})}
+ return cages}
+function genKiller(cfg,rng){setVariant('c');const sol=fullGrid(rng),cages=makeCages(sol,rng,cfg.maxS);setVariant('k',cages);
+ const g=Array(81).fill(0),extra=cfg.extra||0;
+ for(let k=0;k<extra;k++){const i=Math.floor(rng()*81);g[i]=sol[i]}
+ const pick=s=>{let best=-1,bc=-1;for(let i=0;i<81;i++)if(!s.g[i]){const c=pc(s.c[i])+rng()*.5;if(c>bc){bc=c;best=i}}if(best>=0)g[best]=sol[best];return best};pick.sol=sol;
+ for(let t=0;t<6;t++){solveLogic(g,cfg.maxLv,pick);const r=solveLogic(g,cfg.maxLv);
+  if(r.ok){const sc=(r.c.r45||0)+L2(r)+2*L3(r);return{puzzle:g.slice(),sol,cages,techs:[...r.techs],c:r.c,max:r.max,ok:cfg.need?cfg.need(r,sc):true,score:sc}}}
+ return null}
+function cfgFor(m,k,v){if(v==='k'){const K=KMODES[m],tier=(k-1)/20|0;return{v:'k',maxS:K.maxS,maxLv:K.maxLv,extra:m===0?[10,6,3][tier]:m===1?[4,2,0][tier]:0,need:m===0?null:m===1?(r,sc)=>r.max>=2&&sc>=1+tier:(r,sc)=>sc>=4+2*tier}}
+ const c=cfgForC(m,k);c.v=v||'c';return c}
+function cfgForC(m,k){const tier=(k-1)/20|0;
+ if(m===0)return{maxLv:1,min:46-Math.round(k*10/60),ok:()=>true,score:()=>0};
+ if(m===1)return{maxLv:1,min:tier===0?32:0,ok:r=>(r.c.ns||0)>=(tier===2?3:1),score:r=>r.c.ns||0};
+ if(m===2)return{maxLv:2,min:0,ok:r=>r.max===2&&(tier===0?!r.c.np:tier===1?(r.c.np||0)>=1:L2(r)>=4),score:L2};
+ return{maxLv:4,min:0,ok:r=>r.max>=3&&(tier===0?L3(r)===1:L3(r)>=tier+1),score:L3}}
+function genOnce(cfg,rng){const sol=fullGrid(rng),p=sol.slice();
+ for(const i of shuffle([...Array(41).keys()],rng)){const j=80-i,bi=p[i],bj=p[j];p[i]=p[j]=0;
+  if(countSol(p)!==1||!solveLogic(p,cfg.maxLv).ok){p[i]=bi;p[j]=bj}
+  if(cfg.min&&p.filter(Boolean).length<=cfg.min)break}
+ const r=solveLogic(p,cfg.maxLv);if(!r.ok)return null;
+ return{puzzle:p,sol,techs:[...r.techs],c:r.c,max:r.max,ok:cfg.ok(r),score:cfg.score(r)}}
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function generate(cfg,seed,onTry){const rng=rngOf(seed);let best=null;
+ if(cfg.v==='k'){for(let a=1;a<=60;a++){onTry&&onTry(a);await tick();const r=genKiller(cfg,rng);if(!r)continue;if(r.ok)return r;if(!best||r.score>best.score)best=r}return best}
+ setVariant(cfg.v||'c');
+ for(let a=1;a<=120;a++){onTry&&onTry(a);await tick();const r=genOnce(cfg,rng);if(!r)continue;if(r.ok)return r;if(!best||r.score>best.score)best=r}
+ return best}
+async function findKillerPos(cat,rng,onTry){const t0=performance.now(),cfg=cat==='cg'?{maxS:3,maxLv:1,extra:8}:{maxS:4,maxLv:2,extra:2};
+ for(let a=1;a<=200&&performance.now()-t0<15000;a++){onTry&&onTry(a);await tick();
+  const r=genKiller(cfg,rng);if(!r)continue;if(cat==='r45'&&!r.c.r45)continue;
+  const g=r.puzzle.slice();let best=null;
+  for(let n=0;n<81&&g.some(v=>!v);n++){const mv=nextMove(g);if(!mv)break;
+   const ok=cat==='cg'?mv.chain.length>=1&&mv.chain.length<=2&&mv.chain.every(c=>c.st.t==='cg'&&!c.st.placed.length&&c.st.cells.length>=2):mv.chain.length<=2&&mv.chain[mv.chain.length-1]?.st.t==='r45'&&mv.chain.every(c=>TECH[c.st.t].lv<=2);
+   if(ok){const sc=mv.chain.length*10+mv.n;if(!best||sc<best.sc)best={sc,g:g.slice(),mv}}
+   g[mv.st.cell]=mv.st.d}
+  if(best)return{puzzle:best.g,sol:r.sol,cages:r.cages,mv:best.mv,v:'k'}}
+ return null}
+async function findPosition(cats,rng,onTry,v='c'){if(cats.length===1&&(cats[0]==='cg'||cats[0]==='r45'))return findKillerPos(cats[0],rng,onTry);if(cats.includes('hsd'))v='d';setVariant(v);const lv=Math.max(...cats.map(c=>CATLV[c])),mode=lv<=1?1:lv===2?2:3;
+ const t0=performance.now();
+ const has=mv=>{if(cats.includes('hsd'))return!mv.chain.length&&mv.st.t==='hs'&&mv.st.u>=27;if(cats.includes(catOf(mv)))return true;if(lv<2||!mv.chain.length)return false;
+  return mv.chain.every(c=>TECH[c.st.t].lv<=lv)&&mv.chain.some(c=>cats.includes(T2C[c.st.t]))};
+ for(let a=1;a<=400&&performance.now()-t0<15000;a++){onTry&&onTry(a);await tick();
+  const r=genOnce(cfgFor(mode,30,v),rng);if(!r)continue;
+  if(lv>=3&&!cats.some(c=>Object.keys(r.c).some(t=>T2C[t]===c)))continue;
+  const g=r.puzzle.slice();let best=null;
+  for(let n=0;n<81&&g.some(v=>!v);n++){const mv=nextMove(g);if(!mv)break;
+   if(has(mv)){const sc=lv<=1?mv.n:mv.chain.length*10+mv.n;if(!best||sc<best.sc)best={sc,g:g.slice(),mv}}
+   g[mv.st.cell]=mv.st.d}
+  if(best&&(lv>1||best.sc<=3))return{puzzle:best.g,sol:r.sol,mv:best.mv,v:v==='c'?null:v}}
+ return null}
+const levelSeed=(m,k,v)=>(m+1)*1000003+k*7919+(v==="d"?55555:v==="k"?77777:0);
+const dkey=(t=new Date())=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+const DAILY=[{v:'k',m:1},{v:'c',m:1},{v:'d',m:1},{v:'c',m:2},{v:'k',m:0},{v:'d',m:2},{v:'c',m:3}];
+const dailyPick=(t=new Date())=>DAILY[t.getDay()];
+const dailyName=p=>(p.v!=='c'?VNAME[p.v]+' ':'')+modeInfo(p.v,p.m).n.toLowerCase();
+const dailySeed=k=>+k.replace(/-/g,'')*31;
+
+/* ================= PERFIL Y GUARDADO ================= */
+const KEY='sudoku-logico-v2',GKEY='sudoku-logico-game';
+function normalize(p){p=p&&typeof p==='object'?p:{};
+ p.stats=Array.isArray(p.stats)&&p.stats.length===4?p.stats:[0,1,2,3].map(()=>({won:0,lost:0,best:0,tt:0,te:0,th:0}));
+ for(const k of ['levels','ach','train','tech','daily'])p[k]=p[k]&&typeof p[k]==='object'?p[k]:{};
+ for(let m=0;m<4;m++)p.levels[m]=p.levels[m]||{};
+ p.log=Array.isArray(p.log)?p.log:[];p.sprint=p.sprint||{best:0,n:0};p.sprint.v=p.sprint.v||{d:0,k:0};p.opts=p.opts||{limit:false,hl:true,clean:true};if(p.opts.snd==null)p.opts.snd=true;p.mem=p.mem||{n:0,show:30,best:0};
+ p.vstats=p.vstats&&typeof p.vstats==='object'?p.vstats:{};p.vtest=p.vtest&&typeof p.vtest==='object'?p.vtest:{};p.play=+p.play||0;p.upd=+p.upd||0;return p}
+let P=(()=>{try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){return normalize(null)}})();
+let dbDoc=null,writing=false,dirty=false,syncT=0;
+function saveP(){P.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}dirty=true;clearTimeout(syncT);syncT=setTimeout(flush,1500)}
+async function flush(){if(!dbDoc||writing||!dirty)return;writing=true;dirty=false;
+ try{await dbDoc.set({json:JSON.stringify(P),upd:P.upd});$('sync').textContent='Progreso guardado en tu cuenta.'}catch(e){dirty=true}
+ writing=false;if(dirty)syncT=setTimeout(flush,3000)}
+async function initSync(){try{const use=window.claude?.use;if(!use)return;
+ const [u,db]=await Promise.all([use('user'),use('db')]);if(!u||!db)return;const id=await u.id();if(!id)return;
+ const doc=db.doc(`data/users/${id}/sudoku/profile`);
+ const snap=await Promise.race([doc.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),10000))]);
+ dbDoc=doc;
+ if(snap.exists){const d=snap.data();if(d&&+d.upd>P.upd){try{P=normalize(JSON.parse(d.json));localStorage.setItem(KEY,JSON.stringify(P));renderAll()}catch(e){}}
+  else if(P.upd>(+d?.upd||0)){dirty=true;flush()}}
+ else if(!snap.metadata?.fromCache&&P.upd){dirty=true;flush()}
+ $('sync').textContent='Progreso guardado en tu cuenta.'}catch(e){}}
+
+/* ================= ESTADO DE JUEGO ================= */
+let G=null,SES=null,sel=-1,notesMode=false,hint=null,paused=false,busy=false,undoS=[],view='play';
+const saveG=()=>{try{localStorage.setItem(GKEY,JSON.stringify(G&&G.kind==='game'?G:null))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({game:G&&G.kind==='game'?G:null,view}));
+const $=id=>document.getElementById(id);
+const nm=i=>`<span class="cn">F${R(i)+1}·C${C(i)+1}</span>`;
+const un=u=>u<9?`la fila ${u+1}`:u<18?`la columna ${u-8}`:u<27?`la caja ${u-17}`:u===27?'la diagonal principal':'la diagonal secundaria';
+const N=d=>`<span class="n">${d}</span>`;
+const lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+const cells=a=>lst(a.map(nm));
+const dl=m=>lst(digs(m).map(N));
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return(h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0')};
+const sec=s=>(Math.round(s*10)/10).toLocaleString('es')+' s';
+const won=()=>P.stats.reduce((a,s)=>a+s.won,0);
+
+/* ================= TABLERO ================= */
+const board=$('board');
+board.innerHTML=[...Array(81)].map((_,i)=>`<div class="cell c${C(i)} r${R(i)}" data-i="${i}" role="gridcell"></div>`).join('');
+const cellEls=[...board.children];
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}" aria-label="Número ${d}">${d}<small></small></button>`).join('');
+const padBtns=[...$('pad').children];
+function label(){if(!G)return'Sudoku';const s=G.src||{};
+ if(G.kind==='sprint')return`Sprint${G.v!=='c'?' '+VNAME[G.v].toLowerCase():''} · <b>${SES?.score||0}</b> números`;
+ if(G.kind==='ex')return SES?.type==='test'?`Prueba de nivel${SES.v&&SES.v!=='c'?' '+VNAME[SES.v].toLowerCase():''} · ronda ${SES.i+1} de ${TT().length}`:`${CATS[SES?.cat]||''} · ${(SES?.i||0)+1} de ${SES?.total||10}`;
+ if(s.t==='mem')return G.time<G.mem.show?`Memoria · se ocultan en <b>${G.mem.show-G.time} s</b>`:`Memoria · miradas <b>${G.mem.peeks}</b>`;
+ const pre=`${s.v&&s.v!=='c'?VNAME[s.v]+' · ':''}${modeInfo(s.v,s.m).n}`;
+ if(s.t==='level')return`${pre} · nivel ${s.k}`;if(s.t==='daily')return`Reto del día · ${pre}`;return`${pre} · partida libre`}
+function render(){
+ if(!G){$('lbl').innerHTML='Sudoku';return}
+ const hid=i=>!!(G.mem&&!G.done&&G.given[i]&&G.time>=G.mem.show&&G.time>=G.mem.pk);
+ const hv=hint&&hint.view,sv=sel>=0&&!hid(sel)?G.vals[sel]:0,showCand=hint&&hint.stage>1&&hv&&hv.cand;
+ const S=k=>new Set(hv&&hv[k]||[]),area=S('area'),xx=S('x'),blk=S('blk'),key=S('key'),elim=new Map(hv&&hv.elim||[]),tgt=hv&&hv.tgt!=null?hv.tgt:-1;
+ for(let i=0;i<81;i++){const el=cellEls[i],v=G.vals[i],cl=['cell','c'+C(i),'r'+R(i)];
+  if(hv){if(area.has(i))cl.push('h-area');if(xx.has(i))cl.push('h-x');if(blk.has(i))cl.push('h-blk');if(key.has(i))cl.push('h-key');if(elim.has(i))cl.push('h-elim');if(tgt===i)cl.push('h-tgt')}
+  else if(sel>=0){if(i===sel)cl.push('sel');else if(P.opts.hl&&sv&&v===sv&&!hid(i))cl.push('same');else if(SEES[sel].has(i))cl.push('peer')}
+  if(v){cl.push(G.given[i]?'g':'u');if(v!==G.sol[i])cl.push('bad')}
+  if(hid(i))cl.push('hid');
+  el.className=cl.join(' ');
+  if(hid(i))el.innerHTML=DECO[i];else if(v)el.innerHTML=DECO[i]+'<span class="v">'+v+'</span>';
+  else{let m=G.notes[i];const cm=showCand&&(key.has(i)||elim.has(i)||tgt===i)?hv.cand[i]:0;if(cm)m=cm;
+   if(m){const em=elim.get(i)||0,km=key.has(i)?(hv.keyMask||cm):0;
+    el.innerHTML=DECO[i]+'<div class="notes">'+[1,2,3,4,5,6,7,8,9].map(d=>`<span class="${em&B(d)?'x':km&B(d)?'k':(!hv&&P.opts.hl&&sv===d?'hi':'')}">${m&B(d)?d:''}</span>`).join('')+'</div>'}
+   else el.innerHTML=DECO[i]}
+  el.setAttribute('aria-label',`Fila ${R(i)+1}, columna ${C(i)+1}, ${hid(i)?'oculta':v||'vacía'}`)}
+ const cnt=Array(10).fill(0);G.vals.forEach((v,i)=>{if(v&&v===G.sol[i])cnt[v]++});
+ padBtns.forEach((b,k)=>{const d=k+1;b.querySelector('small').textContent=9-cnt[d]||'';b.classList.toggle('done',cnt[d]>=9)});
+ $('pad').classList.toggle('notes',notesMode);$('notesbtn').setAttribute('aria-pressed',notesMode);
+ $('errs').textContent=G.errors+(P.opts.limit&&G.kind==='game'?'/3':'');$('hints').textContent=G.hints;
+ $('lbl').innerHTML=label();$('hintbtn').disabled=G.kind==='sprint'||(G.kind==='ex'&&SES?.type==='test')||!!G.mem;$('auto').disabled=!!G.mem;
+ drawTime()}
+function drawTime(){if(!G)return;const t=$('time');if(G.mem)$('lbl').innerHTML=label();t.textContent=G.limit?fmt(G.limit-G.time):fmt(G.time);t.classList.toggle('warn',!!G.limit&&G.limit-G.time<=10)}
+
+/* ================= PANEL ================= */
+const IDLE=()=>`<p class="k">Cómo jugar</p><h2>Elige una celda y un número</h2>
+<p>Las pistas son libres: úsalas para aprender. Primero te digo dónde mirar; si lo pides, te explico el razonamiento completo y por qué era fácil pasarlo por alto.</p>
+<div class="why">Consejo: piensa desde los números, no solo desde las celdas. Elige un número y recorre las cajas preguntando «¿dónde puede ir aquí?».</div>`;
+const TEST=[
+ {h:'Velocidad: coloca 5 números',p:'Tablero fácil. Coloca 5 números correctos lo antes posible.',lim:120,need:5},
+ {h:'Busca en filas y columnas',p:'Hay un número que solo cabe en un sitio de una fila o columna. Encuéntralo y colócalo.',lim:90,cats:['hsl']},
+ {h:'Mira desde la celda',p:'Ningún número tiene un sitio único. Busca una celda que solo admita un número.',lim:90,cats:['ns']},
+ {h:'Descarta candidatos',p:'Las notas están rellenas. Necesitas una intersección o una pareja para poder colocar un número.',lim:150,cats:['int','np']},
+ {h:'Reto avanzado',p:'Con las notas a la vista, encuentra la técnica avanzada que desbloquea un número.',lim:180,cats:['xy','xw','hp','trio']}];
+const TESTS={c:TEST,
+ d:[{h:'Velocidad: coloca 5 números',p:'Tablero diagonal fácil. Coloca 5 números correctos lo antes posible: recuerda que las diagonales sombreadas tampoco repiten.',lim:120,need:5},
+  {h:'Mira las diagonales',p:'Hay un número que solo cabe en un sitio de una de las diagonales. Encuéntralo y colócalo.',lim:90,cats:['hsd']},
+  {h:'Descarta candidatos',p:'Las notas están rellenas. Necesitas una intersección o una pareja para poder colocar un número.',lim:150,cats:['int','np']}],
+ k:[{h:'Velocidad: coloca 3 números',p:'Killer fácil. Coloca 3 números correctos lo antes posible usando las sumas de las jaulas.',lim:150,need:3},
+  {h:'Combinaciones de jaula',p:'Una jaula solo admite una combinación de números. Úsala para colocar un número.',lim:120,cats:['cg']},
+  {h:'Regla del 45',p:'Suma las jaulas de una fila, columna o caja: la que sobra revela una celda.',lim:180,cats:['r45']}]};
+const TT=()=>TESTS[SES?.v||'c'];
+function idlePanel(){if(!G)return IDLE();
+ if(G.kind==='game'&&G.v==='k')return`<p class="k">Killer</p><h2>Suma y deduce</h2><p>Cada jaula punteada muestra la suma de sus celdas, y dentro de una jaula no se repiten números. Empieza por las jaulas con combinaciones únicas: 3 en dos celdas es 1+2, 4 es 1+3, 16 es 7+9, 17 es 8+9.</p><div class="why"><b>Regla del 45.</b> Cada fila, columna y caja suma 45: si sumas las jaulas que caben dentro de una unidad, sabrás cuánto vale lo que queda.</div>`;
+ if(G.kind==='game'&&G.v==='d')return`<p class="k">Diagonal</p><h2>Dos unidades más</h2><p>Además de filas, columnas y cajas, las dos diagonales sombreadas deben contener del 1 al 9 sin repetir.</p><div class="why">Consejo: las celdas de las diagonales tienen más restricciones, así que suelen resolverse antes. Empieza mirando el centro, que pertenece a las dos.</div>`;
+ if(G.mem)return`<p class="k">Memoria de trabajo</p><h2>Memoriza las cifras de partida</h2><p>Tienes ${G.mem.show} segundos para mirarlas. Después se ocultan (verás un punto) y tendrás que completar el sudoku recordándolas. Tus propios números siguen visibles.</p>
+ <div class="why">Truco: no intentes memorizarlo todo. Fíjate en las cajas más llenas y en los números que más se repiten; el resto lo deducirás.</div><div class="acts"><button data-a="peek">Mirar 3 segundos</button></div>`;
+ if(G.kind==='sprint')return`<p class="k">Sprint de 60 segundos</p><h2>Coloca todos los que puedas</h2><p>Cada acierto suma 1 y cada error resta 1. Cuando completes el tablero aparece otro.</p><div class="why">${G.v==="k"?"Truco: empieza por las jaulas pequeñas con una sola combinación posible y las celdas que les faltan.":G.v==="d"?"Truco: las celdas de las diagonales tienen más restricciones; empieza por ellas.":"Truco: recorre los números del 1 al 9 y busca en cada caja el sitio único."}</div>`;
+ if(G.kind==='ex'){if(SES.type==='test'){const t=TT()[SES.i];return`<p class="k">Prueba de nivel${SES.v!=='c'?' '+VNAME[SES.v].toLowerCase():''} · ronda ${SES.i+1} de ${TT().length}</p><h2>${t.h}</h2><p>${t.p}</p><p>Tiempo máximo: ${fmt(t.lim)}. No hay pistas en la prueba.</p><div class="acts"><button data-a="skip">No lo veo</button></div>`}
+  const L=LEARN.find(l=>l.c===SES.cat);return`<p class="k">Entrenamiento · ${SES.i+1} de ${SES.total}</p><h2>${CATS[SES.cat]}</h2><p>Coloca el número que se desbloquea con esta técnica.${CATLV[SES.cat]>1?' Las notas están rellenas para ayudarte.':''}</p><div class="why"><b>Recuerda.</b> ${L.d} ${L.t}</div><div class="acts"><button data-a="skip">No lo veo</button></div>`}
+ return IDLE()}
+const panel=html=>{$('panel').innerHTML=html};
+function showMsg(html){const m=$('msg');m.innerHTML=html;m.className='msg on';clearTimeout(showMsg.t);showMsg.t=setTimeout(()=>m.className='msg',7000)}
+function toast(t){$('toastin').innerHTML=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),4200)}
+
+/* ================= PISTAS ================= */
+const WHY={
+ hs:u=>u>=18&&u<27?'Si miras la celda sola, tiene varios candidatos. La clave está en pensar desde el número: sigue los mismos números de las cajas vecinas y verás cómo sus filas y columnas «barren» la caja hasta dejar un solo hueco. Esto se llama escaneo cruzado.':'En filas y columnas los números que bloquean están repartidos por todo el tablero, no agrupados como en una caja, así que la vista tiende a no verlos. Recorre la línea preguntando por un número concreto.',
+ ns:()=>'Aquí hay que hacer lo contrario: mirar desde la celda y contar qué números ve en su fila, su columna y su caja. Es fácil saltárselo porque la información está en tres direcciones a la vez; ayuda contar del 1 al 9 tachando mentalmente.',
+ pt:()=>'Ninguna celda se resuelve todavía mirando solo números colocados: primero hay que descartar candidatos. Las intersecciones se ven bien con notas: busca cajas donde un candidato quede alineado en una sola fila o columna.',
+ cl:()=>'Este paso no coloca un número, descarta candidatos. Se detecta mirando una fila o columna en la que un número solo puede caer dentro de una misma caja.',
+ np:()=>'Una pareja desnuda solo aparece cuando escribes notas: dos celdas con los mismos dos candidatos. Sin notas es casi imposible verla.',
+ hp:()=>'Las parejas ocultas están «escondidas» entre otros candidatos: hay que mirar desde los números (dónde puede ir cada uno) en lugar de desde las celdas.',
+ nt:()=>'En un trío no hace falta que cada celda tenga los tres números; basta con que entre las tres no haya más de tres candidatos distintos. Por eso cuesta reconocerlo.',
+ ht:()=>'Un trío oculto se encuentra contando posiciones de los números en la unidad, no candidatos de las celdas. Es una búsqueda sistemática, no visual.',
+ xw:()=>'El X-Wing no se ve en una sola fila, columna o caja: relaciona dos filas y dos columnas a la vez. Hay que buscar, para un número, filas en las que solo tenga dos sitios.',
+ sf:()=>'El pez espada amplía el X-Wing a tres filas y tres columnas. Necesitas notas completas y repasar un número en todo el tablero.',
+ cg:()=>'En el Killer, conocer las combinaciones de suma es la herramienta básica: 3 en dos celdas solo puede ser 1+2 y 17 solo 8+9. Al cruzarlas con lo que ya ves en filas, columnas y cajas, desaparecen candidatos.',
+ r45:()=>'Cada fila, columna y caja suma 45. Es fácil olvidarlo porque no hay ninguna jaula que lo indique: hay que sumar a mano las jaulas que caen dentro (o que sobresalen) de una unidad.',
+ xy:()=>'El XY-Wing combina tres celdas de dos candidatos que se «vigilan» entre sí. Requiere razonar con hipótesis: «si esta celda es A, entonces…; si es B, entonces…».'};
+function relKey(a,b){return R(a)===R(b)?'fila':C(a)===C(b)?'columna':X(a)===X(b)?'caja':(VAR==='d'&&((R(a)===C(a)&&R(b)===C(b))||(R(a)+C(a)===8&&R(b)+C(b)===8)))?'diagonal':'jaula'}
+function relName(a,b){const k=relKey(a,b);return k==='fila'?`la fila ${R(a)+1}`:k==='columna'?`la columna ${C(a)+1}`:k==='caja'?`la caja ${X(a)+1}`:k==='diagonal'?(R(a)===C(a)&&R(b)===C(b)?'la diagonal principal':'la diagonal secundaria'):'su jaula'}
+function chainRef(chain,i,d){for(let k=0;k<chain.length;k++)if(chain[k].elim.some(([c,m])=>c===i&&m&B(d)))return k;return -1}
+function explain(st,g,chain,cand){
+ const T=TECH[st.t].n;
+ if(st.t==='hs'){const {u,d,cell}=st,xs=[],filled=[];
+  for(const i of U[u])if(i!==cell){if(g[i])filled.push(i);else xs.push(i)}
+  const left=new Set(xs.filter(i=>PEERS[i].some(p=>g[p]===d))),groups=[],blk=[];
+  while(left.size){let bp=-1,bc=[];
+   for(let p=0;p<81;p++)if(g[p]===d){const cv=[...left].filter(i=>SEES[p].has(i));if(cv.length>bc.length){bp=p;bc=cv}}
+   if(bp<0)break;bc.forEach(i=>left.delete(i));groups.push([bp,bc]);blk.push(bp)}
+  const byChain=xs.filter(i=>!PEERS[i].some(p=>g[p]===d));
+  const li=groups.map(([p,cs])=>`<li>El ${N(d)} de ${nm(p)} cubre ${relName(p,cs[0])} → ${cells(cs)} ${cs.length>1?'quedan descartadas':'queda descartada'}.</li>`);
+  byChain.forEach(i=>{const k=chainRef(chain,i,d);li.push(`<li>En ${nm(i)} el ${N(d)} se descartó en el paso ${k+1} (${TECH[chain[k]?.t]?.n||'anterior'}).</li>`)});
+  return{title:`${T}: el ${d} en ${un(u)}`,soft:`En ${un(u)} hay un número que solo tiene un sitio posible. Piensa desde los números: ¿cuál falta y dónde puede ir?`,
+   body:`<p>En ${un(u)} falta el ${N(d)}. Veamos qué celdas pueden albergarlo:</p><ul>${li.join('')}</ul><p>${filled.length?'El resto de celdas de la unidad ya están ocupadas. ':''}Solo queda ${nm(cell)}: ahí tiene que ir el ${N(d)}.</p>`,
+   why:WHY.hs(u),view:{area:U[u],x:xs,blk,tgt:cell},softView:{area:U[u]},place:[cell,d]}}
+ if(st.t==='ns'){const {cell,d}=st,by={fila:[],columna:[],caja:[],diagonal:[],jaula:[]},blk=[],via=[];
+  for(let e=1;e<=9;e++){if(e===d)continue;const p=PEERS[cell].find(p=>g[p]===e);
+   if(p==null){via.push(e);continue}blk.push(p);by[relKey(p,cell)].push(e)}
+  const parts=Object.entries(by).filter(([,a])=>a.length).map(([k,a])=>`<li>En su ${k}: ${lst(a.map(N))}</li>`);
+  if(via.length)parts.push(`<li>Descartados en los pasos anteriores: ${lst(via.map(N))}</li>`);
+  return{title:`${T}: ${nm(cell)} solo admite un número`,soft:`Hay una celda en la caja resaltada que solo puede contener un número. Mira desde la celda: ¿qué números ve?`,
+   body:`<p>La celda ${nm(cell)} ve estos números:</p><ul>${parts.join('')}</ul><p>Quedan descartados ocho números, así que el único posible es el ${N(d)}.</p>`,
+   why:WHY.ns(),view:{area:[...PEERS[cell]],blk,tgt:cell},softView:{area:U[18+X(cell)]},place:[cell,d]}}
+ const elimTxt=lst(st.elim.map(([i,m])=>`${nm(i)} (${dl(m)})`));
+ const base={why:WHY[st.t](),view:{elim:st.elim,key:st.cells,cand,keyMask:st.m||(st.d?B(st.d):0)}};
+ if(st.t==='pt'){const {d,u,line}=st;return{...base,title:`${T}: el ${d} en ${un(u)}`,soft:`Mira ${un(u)} y el número ${d}. ¿Dónde puede ir dentro de esa caja?`,softView:{area:U[u]},
+  body:`<p>Dentro de ${un(u)}, el ${N(d)} solo puede ir en ${cells(st.cells)}, y todas están en ${un(line)}.</p><p>Vaya donde vaya, el ${N(d)} de ${un(line)} quedará dentro de esa caja. Por tanto se puede eliminar el ${N(d)} del resto de ${un(line)}: ${elimTxt}.</p>`,view:{...base.view,area:[...U[u],...U[line]]}}}
+ if(st.t==='cl'){const {d,u,box}=st;return{...base,title:`${T}: el ${d} en ${un(u)}`,soft:`Mira ${un(u)} y el número ${d}. Sus posiciones posibles tienen algo en común.`,softView:{area:U[u]},
+  body:`<p>En ${un(u)}, el ${N(d)} solo puede ir en ${cells(st.cells)}, todas dentro de ${un(box)}.</p><p>Así que el ${N(d)} de ${un(box)} estará en esa línea, y se puede eliminar del resto de la caja: ${elimTxt}.</p>`,view:{...base.view,area:[...U[u],...U[box]]}}}
+ if(st.t==='np'||st.t==='nt'){const k=st.cells.length;return{...base,title:`${T} en ${un(st.u)}`,soft:`En ${un(st.u)} hay ${k} celdas que solo comparten ${k} candidatos. Escribe notas en esa zona.`,softView:{area:U[st.u]},
+  body:`<p>En ${un(st.u)}, las celdas ${cells(st.cells)} solo pueden contener ${dl(st.m)}.</p><p>Son ${k} celdas para ${k} números: se los tienen que repartir entre ellas, aunque aún no sepamos en qué orden. Así que ninguna otra celda de ${un(st.u)} puede tener esos números. Se eliminan: ${elimTxt}.</p>`,view:{...base.view,area:U[st.u]}}}
+ if(st.t==='hp'||st.t==='ht'){const k=st.cells.length;return{...base,title:`${T} en ${un(st.u)}`,soft:`En ${un(st.u)} hay ${k} números que solo caben en ${k} celdas. Piensa desde los números.`,softView:{area:U[st.u]},
+  body:`<p>En ${un(st.u)}, los números ${dl(st.m)} solo pueden ir en ${cells(st.cells)}.</p><p>Esas ${k} celdas quedan reservadas para ellos, así que cualquier otro candidato que tengan sobra: ${elimTxt}.</p>`,view:{...base.view,area:U[st.u]}}}
+ if(st.t==='xw'||st.t==='sf'){const {d,o,base:bl,cross}=st,L=o?'columnas':'filas',Xn=o?'filas':'columnas',nb=bl.map(x=>x+1),nc=cross.map(x=>x+1).sort((a,b)=>a-b);
+  const area=[];bl.forEach(l=>area.push(...U[(o?9:0)+l]));
+  return{...base,title:`${T} del ${d}`,soft:`Fíjate en el número ${d} en las ${L} ${lst(nb)}: tiene muy pocos sitios.`,softView:{area},
+  body:`<p>En las ${L} ${lst(nb)}, el ${N(d)} solo puede ir en las ${Xn} ${lst(nc)}.</p><p>Cada una de esas ${L} necesita su ${N(d)}, y entre todas ocupan exactamente esas ${Xn}. Así que el ${N(d)} de las ${Xn} ${lst(nc)} estará en las ${L} ${lst(nb)}, y se elimina del resto de esas ${Xn}: ${elimTxt}.</p>`,view:{...base.view,area}}}
+ if(st.t==='cg'){const cg=CAGES[st.k],E=cg.cells.filter(i=>!g[i]),combTxt=lst(st.valid.map(cb=>cb.join('+')));
+  return{...base,title:`${T}: la jaula de ${cg.sum}`,soft:`Mira la jaula resaltada: con una suma de ${cg.sum} hay pocas combinaciones posibles.`,softView:{area:cg.cells},
+  body:`<p>La jaula ${cells(cg.cells)} suma ${N(cg.sum)}${st.placed.length?` y ya tiene ${lst(st.placed.map(N))}, así que ${E.length===1?'a su celda libre le queda':`a sus ${E.length} celdas libres les quedan`} ${N(cg.sum-st.placed.reduce((a,b)=>a+b,0))}`:''}.</p><p>Con números distintos y teniendo en cuenta lo que ya hay en sus filas, columnas y cajas, las únicas combinaciones posibles son: <b>${combTxt}</b>.</p><p>Por eso se eliminan: ${elimTxt}.</p>`,view:{...base.view,area:cg.cells,key:E,keyMask:0}}}
+ if(st.t==='r45'){const {u,cell,v,pl}=st;
+  const body=st.kind==='in'?`<p>${un(u)[0].toUpperCase()+un(u).slice(1)} suma 45, como todas las unidades. Las jaulas que caben enteras dentro suman ${N(st.Sin)}${pl?` y las cifras ya colocadas fuera de ellas suman ${N(pl)}`:''}.</p><p>La celda que queda, ${nm(cell)}, tiene que valer 45 − ${st.Sin}${pl?' − '+pl:''} = ${N(v)}.</p>`:`<p>Las jaulas que tocan ${un(u)} suman en total ${N(st.tot)}. Como la unidad suma 45, lo que sobresale de ella suma ${st.tot} − 45 = ${N(st.tot-45)}.</p><p>${pl?`Las cifras ya colocadas que sobresalen suman ${N(pl)}, así que `:''}la única celda libre que sobresale, ${nm(cell)}, vale ${N(v)}.</p>`;
+  return{...base,title:`${T}: ${nm(cell)} vale ${v}`,soft:`Suma las jaulas de ${un(u)}: recuerda que toda fila, columna o caja suma 45.`,softView:{area:U[u]},body,view:{area:U[u],key:[cell],tgt:cell,elim:st.elim,cand,keyMask:B(v)}}}
+ if(st.t==='xy'){const {pivot,x,y,d,a,b}=st;return{...base,title:`${T}: elimina el ${d}`,soft:`Busca tres celdas con dos candidatos cada una alrededor de ${nm(pivot)}.`,softView:{area:[pivot]},
+  body:`<p>El pivote ${nm(pivot)} solo puede ser ${N(a)} o ${N(b)}. Ve a ${nm(x)} {${a},${d}} y a ${nm(y)} {${b},${d}}.</p><ul><li>Si el pivote es ${N(a)}, ${nm(x)} tiene que ser ${N(d)}.</li><li>Si el pivote es ${N(b)}, ${nm(y)} tiene que ser ${N(d)}.</li></ul><p>En cualquier caso una de las dos «pinzas» es ${N(d)}, así que una celda que vea a ambas no puede ser ${N(d)}: ${elimTxt}.</p>`,view:{...base.view,keyMask:0}}}}
+function stepsOf(g,mv){const sts=mv.chain.map(c=>c.st),steps=mv.chain.map(c=>explain(c.st,g,sts,c.cand));steps.push(explain(mv.st,g,sts,mv.cand));return steps}
+const cleanG=()=>G.vals.map((v,i)=>v===G.sol[i]?v:0);
+function buildHint(){
+ for(let i=0;i<81;i++){const v=G.vals[i];if(v&&v!==G.sol[i]){const cf=PEERS[i].filter(p=>G.vals[p]===v);
+  return{kind:'err',steps:[{title:`Hay un error en ${nm(i)}`,soft:'Antes de seguir, revisa los números marcados en rojo.',softView:{tgt:i},
+   body:cf.length?`<p>El ${N(v)} de ${nm(i)} choca con el ${N(v)} de ${cells(cf)} en ${relName(i,cf[0])}.</p><p>Bórralo y vuelve a razonar esa zona.</p>`:`<p>El ${N(v)} de ${nm(i)} no choca con nada visible todavía, pero no es correcto: acabaría provocando una contradicción.</p><p>Bórralo antes de seguir; un número puesto «por intuición» bloquea el razonamiento posterior.</p>`,
+   why:'Los errores no detectados a tiempo son la causa más común de quedarse atascado: hacen que las deducciones siguientes parezcan imposibles.',view:{tgt:i,blk:cf},erase:i}]}}}
+ const g=cleanG(),mv=nextMove(g);
+ if(mv)return{kind:'step',steps:stepsOf(g,mv)};
+ const e=G.vals.findIndex(v=>!v);
+ return{kind:'step',steps:[{title:'Sin paso sencillo',soft:'Este tablero exige una técnica que aún no sé explicar.',body:`<p>Te revelo ${nm(e)} para que puedas continuar.</p>`,why:'',view:{tgt:e},softView:{tgt:e},place:[e,G.sol[e]]}]}}
+function startHint(){if(!G||G.done||busy||paused)return;
+ if(G.kind==='sprint'||(G.kind==='ex'&&SES.type==='test')){showMsg('Aquí no hay pistas. En la prueba puedes pulsar «No lo veo».');return}
+ hint=buildHint();hint.stage=1;hint.idx=0;G.hints++;G.hf=1;saveG();drawHint()}
+function drawHint(){if(!hint){panel(idlePanel());render();return}
+ const n=hint.steps.length;
+ if(hint.stage===1){const first=hint.steps[0];hint.view=first.softView;
+  const pre=n>1?`<p>Ahora mismo ninguna celda se resuelve mirando solo los números colocados. Antes hace falta ${n-1>1?`aplicar ${n-1} pasos de descarte`:'un paso de descarte'}: «${first.title.split(':')[0]}».</p>`:'';
+  panel(`<p class="k">Pista · dónde mirar</p><h2>${hint.kind==='err'?first.title:'¿Dónde mirar?'}</h2>${pre}<p>${first.soft}</p>
+  <div class="acts"><button class="pri" data-a="more">Explícamelo</button><button data-a="close">Lo intento yo</button></div>`)}
+ else{const st=hint.steps[hint.idx],last=hint.idx===n-1;hint.view=st.view;
+  const head=hint.ex?`<p class="k">${hint.ok?'Correcto en '+fmt(hint.t):'Así se resolvía'}${n>1?` · paso ${hint.idx+1} de ${n}`:''}</p>`:`<p class="k">${n>1?`Paso ${hint.idx+1} de ${n}`:'Pista · razonamiento'}</p>`;
+  let acts=(hint.idx>0?'<button data-a="prev">Anterior</button>':'')+(!last?'<button class="pri" data-a="next">Siguiente paso</button>':'');
+  if(hint.ex)acts+=`<button class="${last?'pri':''}" data-a="nextex">${SES&&SES.i+1>=(SES.type==='test'?TT().length:SES.total)?'Ver resultado':'Siguiente ejercicio'}</button>`;
+  else{if(last&&st.place)acts+=`<button class="pri" data-a="place">Colocar el ${st.place[1]}</button>`;if(last&&st.erase!=null)acts+='<button class="pri" data-a="erase">Borrar el error</button>';
+   if(last)acts+='<button data-a="notes">Rellenar notas</button>';acts+='<button data-a="close">Cerrar</button>'}
+  panel(`${head}<h2>${st.title}</h2>${st.body}${st.why?`<div class="why"><b>Por qué cuesta verlo.</b> ${st.why}</div>`:''}<div class="acts">${acts}</div>`)}
+ render()}
+$('panel').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
+ if(a==='skip'){if(G&&G.kind==='ex'&&!G.done)exDone(false);return}
+ if(a==='peek'){if(G&&G.mem&&!G.done&&!paused&&G.time>=G.mem.show&&G.time>=G.mem.pk){G.mem.peeks++;G.mem.pk=G.time+3;saveG();render()}return}
+ if(a==='nextex'){nextEx();return}
+ if(!hint)return;
+ if(a==='more'){hint.stage=2;hint.idx=0}else if(a==='next')hint.idx++;else if(a==='prev')hint.idx--;
+ else if(a==='close')hint=null;else if(a==='notes')autoNotes();
+ else if(a==='place'){const [i,d]=hint.steps[hint.idx].place;hint=null;sel=i;const m0=notesMode;notesMode=false;input(d);notesMode=m0;return}
+ else if(a==='erase'){const i=hint.steps[hint.idx].erase;hint=null;sel=i;erase();return}
+ drawHint()});
+
+/* ================= JUGADAS ================= */
+let DECO=Array(81).fill('');
+function buildDeco(){DECO=Array(81).fill('');board.classList.toggle('killer',VAR==='k');
+ for(let i=0;i<81;i++){let h='';if(VAR==='d'&&onDiag(i))h+='<i class="dgm"></i>';
+  const k=CAGEOF[i];if(k>=0){const same=j=>j>=0&&j<81&&CAGEOF[j]===k,t=same(i-9),b=same(i+9),l=C(i)>0&&same(i-1),r=C(i)<8&&same(i+1);
+   const sd=(n,x)=>x?`${n}:-1px;`:`${n}:3px;border-${n}-width:1.5px;`;
+   h+=`<i class="cg" style="${sd('top',t)}${sd('bottom',b)}${sd('left',l)}${sd('right',r)}"></i>`;if(CAGES[k].cells[0]===i)h+=`<b class="cs">${CAGES[k].sum}</b>`}
+  DECO[i]=h}}
+function useG(){setVariant(G.v||'c',G.cages);buildDeco()}
+function newG(kind,src,r,extra){G={kind,src,mode:src?src.m:0,given:r.puzzle.map(Boolean),vals:r.puzzle.slice(),sol:r.sol,notes:Array(81).fill(0),errors:0,hints:0,time:0,done:false,techs:r.techs||[],c:r.c||{},moves:[],lastT:0,hf:0,...extra};
+ G.v=(src&&src.v)||'c';G.cages=r.cages||null;useG();
+ undoS=[];hint=null;paused=false;board.style.filter='';sel=G.vals.findIndex(v=>!v)}
+let AC=null;
+function snd(kind){if(!P.opts.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const f={ok:[880],bad:[220,175],unit:[660,880,1175],win:[523,659,784,1047,1319]}[kind];
+ f.forEach((hz,k)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+k*.09;o.type=kind==='bad'?'triangle':'sine';o.frequency.value=hz;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(kind==='ok'?.06:.1,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+(kind==='win'?.45:.22));
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.5)})}catch(e){}}
+function pushUndo(){undoS.push({v:G.vals.slice(),n:G.notes.slice()});if(undoS.length>200)undoS.shift()}
+function input(d){if(!G||G.done||busy||paused||sel<0||G.given[sel])return;const i=sel;
+ if(notesMode){if(G.vals[i])return;pushUndo();G.notes[i]^=B(d);after();return}
+ if(G.vals[i]===d)return;
+ const ok=d===G.sol[i];let mv=null;
+ if(ok&&G.kind==='game'){const g=cleanG();mv=nextMove(g)}
+ pushUndo();G.vals[i]=d;G.notes[i]=0;hint=null;
+ if(ok){if(P.opts.clean)for(const p of PEERS[i])G.notes[p]&=~B(d);
+  cellEls[i].classList.remove('pop');void cellEls[i].offsetWidth;
+  if(G.kind==='game'){const c=catOf(mv),dt=G.time-G.lastT;G.moves.push({i,dt,c,h:G.hf});G.lastT=G.time;
+   const t=P.tech[c]=P.tech[c]||{ok:0,h:0,t:0};G.hf?t.h++:t.ok++;t.t+=dt;G.hf=0}
+  const done=G.vals.every((v,k)=>v===G.sol[k]);after();cellEls[i].classList.add('pop');
+  const fu=[R(i),9+C(i),18+X(i)].filter(u=>U[u].every(k=>G.vals[k]===G.sol[k]));
+  if(!done){fu.forEach(u=>U[u].forEach(k=>{if(k!==i){const c=cellEls[k];c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}}));snd(fu.length?'unit':'ok')}
+  if(G.kind==='sprint'){SES.score++;render();if(done)loadSprintBoard()}
+  else if(G.kind==='ex'){G.placed=(G.placed||0)+1;if(G.placed>=(G.need||1)||done)exDone(true)}
+  else if(done)winGame();
+  return}
+ G.errors++;snd('bad');
+ if(G.kind==='sprint')SES.score=Math.max(0,SES.score-1);
+ const cf=PEERS[i].filter(p=>G.vals[p]===d);
+ showMsg(cf.length?`El ${d} no puede ir en ${nm(i)}: ya hay un ${d} en ${relName(i,cf[0])} (${cells(cf)}).`:`El ${d} no es correcto en ${nm(i)}. No choca con nada visible, pero llevaría a una contradicción más adelante.`);
+ after();if(P.opts.limit&&G.kind==='game'&&G.errors>=3)loseGame()}
+function erase(){if(!G||G.done||sel<0||G.given[sel])return;if(!G.vals[sel]&&!G.notes[sel])return;pushUndo();G.vals[sel]=0;G.notes[sel]=0;hint=null;after()}
+function undo(){if(!G||G.done||!undoS.length)return;const u=undoS.pop();G.vals=u.v;G.notes=u.n;hint=null;after()}
+function autoNotes(){if(!G||G.done)return;if(G.mem){showMsg('En el modo memoria no hay notas automáticas: delatarían las cifras ocultas.');return}pushUndo();const g=cleanG();for(let i=0;i<81;i++)G.notes[i]=G.vals[i]?0:maskAt(g,i);after()}
+function after(){saveG();if(!hint)panel(idlePanel());render()}
+function over(html){const o=$('over');if(html){$('overin').innerHTML=html;o.classList.add('on')}else o.classList.remove('on')}
+const spin=(t,p)=>`<div class="spin"></div><strong>${t}</strong><p id="tries">${p||''}</p>`;
+const onTry=txt=>a=>{const t=$('tries');if(t&&a>1)t.textContent=`${txt} · intento ${a}`};
+
+/* ================= DIÁLOGO ================= */
+let dlgRes=null;
+function openDlg(html){$('dlgin').innerHTML=html;const d=$('dlg');try{d.open||d.showModal()}catch(e){d.setAttribute('open','')}return new Promise(r=>dlgRes=r)}
+$('dlg').addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.n;if(n==null)return;$('dlg').close();const r=dlgRes;dlgRes=null;r&&r(n)});
+$('dlg').addEventListener('cancel',()=>{const r=dlgRes;dlgRes=null;r&&r('close')});
+async function confirmLeave(){if(!G||G.done||G.kind!=='game'||!G.vals.some((v,i)=>v&&!G.given[i]))return true;
+ return await openDlg(`<h2>¿Dejar la partida actual?</h2><p>Perderás su progreso.</p><div class="acts"><button class="pri" data-n="y">Sí, empezar otra</button><button data-n="n">Seguir jugando</button></div>`)==='y'}
+function act(n){if(!n||n==='close')return;
+ if(n==='menu')showView('menu');else if(n==='trainv')showView('train');else if(n==='test')startTest();else if(n.startsWith('test:'))startTest(n.slice(5));else if(n==='sprint')startSprint();else if(n.startsWith('sprint:'))startSprint(n.slice(7));
+ else if(n.startsWith('train:'))startTrain(n.slice(6));
+ else if(n.startsWith('lv:')){const [key,k]=n.slice(3).split('.');const {v,m}=parseKey(key);startGame({t:'level',m,k:+k,v})}
+ else if(n.startsWith('quick:')){const {v,m}=parseKey(n.slice(6));startGame({t:'quick',m,v})}
+ else if(n==='daily'){const p=dailyPick();startGame({t:'daily',m:p.m,v:p.v,date:dkey()})}
+ else if(n==='mem')startGame({t:'mem',m:0})}
+
+/* ================= PARTIDAS ================= */
+async function startGame(src){if(busy)return;if(!await confirmLeave())return;
+ SES=null;busy=true;showView('play');hint=null;
+ const v=src.v||'c',k=src.t==='level'?src.k:30,seed=src.t==='level'?levelSeed(src.m,src.k,v):src.t==='daily'?dailySeed(src.date)+(v==='c'?0:v==='d'?1:2):(Math.random()*2**31|0);
+ over(spin(`Creando un sudoku ${modeInfo(v,src.m).adj}`,'Comprobando solución única y la dificultad justa…'));
+ const r=await generate(cfgFor(src.m,k,v),seed,onTry(v==='k'?'Ajustando las jaulas':'Buscando un tablero que exija la técnica adecuada'));
+ if(!r){busy=false;over(null);showMsg('No he podido crear ese tablero. Prueba otra vez.');return}
+ busy=false;over(null);newG('game',src,r,src.t==='mem'?{mem:{show:P.mem.show,peeks:0,pk:0}}:{});saveG();panel(idlePanel());render()}
+function stars(){return 1+(G.errors===0?1:0)+(G.time<=modeInfo(G.v,G.mode).target?1:0)}
+function statOf(key){if(/^\d$/.test(key))return P.stats[+key];return P.vstats[key]=P.vstats[key]||{won:0,lost:0,best:0,tt:0,te:0,th:0}}
+function analysis(){const mv=G.moves;if(mv.length<3)return{html:'',spm:0};
+ const by={};mv.forEach(m=>{(by[m.c]=by[m.c]||[]).push(m)});
+ const sing=mv.filter(m=>CATLV[m.c]===1&&!m.h).map(m=>m.dt).sort((a,b)=>a-b),spm=sing.length?sing[sing.length>>1]:0;
+ const rows=Object.keys(CATS).filter(c=>by[c]).map(c=>{const a=by[c],avg=a.reduce((s,m)=>s+m.dt,0)/a.length,h=a.filter(m=>m.h).length;return{c,avg,n:a.length,h}});
+ const mx=Math.max(...rows.map(r=>r.avg),1);
+ const stall=mv.reduce((a,m)=>m.dt>a.dt?m:a,mv[0]);
+ const prev=P.log.filter(l=>l.spm).slice(-10),pavg=prev.length?prev.reduce((s,l)=>s+l.spm,0)/prev.length:0;
+ const hinted=rows.filter(r=>r.h).map(r=>r.c),slow=rows.filter(r=>CATLV[r.c]>1).sort((a,b)=>b.avg-a.avg)[0];
+ const rec=[...new Set([...hinted,...(slow?[slow.c]:[])])].filter(c=>c!=='sf').slice(0,3);
+ let html=`<h3>Análisis</h3><p>Velocidad de escaneo: <b>${spm?sec(spm):'—'}</b> por número fácil${pavg&&spm?` (${spm<=pavg?'mejor':'peor'} que tu media de ${sec(pavg)})`:''}.</p>
+ <div class="bars">${rows.map(r=>`<div class="brow"><span>${CATS[r.c]} <small style="color:var(--mute)">×${r.n}</small></span><div class="tr"><div class="${r.h?'h':''}" style="width:${Math.max(4,r.avg/mx*100)}%"></div></div><em>${sec(r.avg)}</em></div>`).join('')}</div>
+ <p style="font-size:14px;color:var(--mute)">Tiempo medio que tardaste en encontrar cada número según lo que exigía el tablero en ese momento. En naranja, técnicas en las que usaste pista.</p>
+ ${stall.dt>=30?`<p>Tu mayor atasco: <b>${fmt(stall.dt)}</b> antes de colocar ${nm(stall.i)}; el tablero pedía «${CATS[stall.c]}».</p>`:''}`;
+ if(rec.length)html+=`<p>Para mejorar, practica:</p><div class="acts">${rec.map(c=>`<button data-n="train:${c}">${CATS[c]}</button>`).join('')}</div>`;
+ return{html,spm}}
+function winMem(){G.done=true;const M=P.mem,sh=G.mem.show,pk=G.mem.peeks;M.n++;if(!pk&&(!M.best||sh<M.best))M.best=sh;
+ const next=pk===0?Math.max(10,sh-5):pk>2?Math.min(60,sh+5):sh;M.show=next;saveP();saveG();checkAch({type:'mem',show:sh,peeks:pk});render();
+ openDlg(`<h2>¡Memoria superada!</h2><div class="res3"><div><b>${fmt(G.time)}</b>tiempo</div><div><b>${pk}</b>miradas</div><div><b>${G.errors}</b>errores</div></div>
+ <p>${pk===0?`Sin mirar ni una vez. El próximo tablero se verá solo <b>${next} s</b>.`:pk>2?`Necesitaste varias miradas: el próximo tendrá <b>${next} s</b> de vista.`:`El próximo seguirá con <b>${next} s</b> de vista.`}</p>
+ <p style="font-size:14px;color:var(--mute)">Retener posiciones mientras razonas entrena la memoria de trabajo: la que usas para mantener varios datos a la vez en la cabeza.</p>
+ <div class="acts"><button class="pri" data-n="mem">Otro</button><button data-n="menu">Niveles</button><button data-n="close">Ver tablero</button></div>`).then(act)}
+function winGame(){snd('win');if(G.src.t==='mem')return winMem();G.done=true;const m=G.mode,key=mkKey(G.v,m),st=statOf(key),rec=!st.best||G.time<st.best;
+ st.won++;st.tt+=G.time;st.te+=G.errors;st.th+=G.hints;if(rec)st.best=G.time;
+ const sr=stars(),s=G.src;let next=null,extra='';
+ if(s.t==='level'){const LV=P.levels[key]=P.levels[key]||{},L=LV[s.k]||{s:0,t:0};L.s=Math.max(L.s,sr);L.t=L.t?Math.min(L.t,G.time):G.time;LV[s.k]=L;if(s.k<60)next=`lv:${key}.${s.k+1}`}
+ if(s.t==='daily'){P.daily[s.date]=G.time;extra=`<p>Racha del reto diario: <b>${streak()} ${streak()===1?'día':'días'}</b>.</p>`}
+ const an=analysis();P.log.push({d:Date.now(),m,v:G.v,k:s.t==='level'?s.k:0,t:G.time,e:G.errors,h:G.hints,spm:an.spm});if(P.log.length>60)P.log.shift();
+ saveP();saveG();checkAch({type:'win',G});renderStats();render();
+ openDlg(`<h2>¡Resuelto!</h2><p>${label()}${rec&&st.won>1?' · nuevo récord':''}</p>
+ ${s.t==='level'?`<div class="stars" aria-label="${sr} de 3 estrellas">${'★'.repeat(sr)}<span style="opacity:.25">${'★'.repeat(3-sr)}</span></div><p style="font-size:14px;color:var(--mute)">Estrellas: resolverlo, sin errores y en menos de ${fmt(modeInfo(G.v,m).target)}. Las pistas no penalizan.</p>`:''}
+ <div class="res3"><div><b>${fmt(G.time)}</b>tiempo</div><div><b>${G.errors}</b>errores</div><div><b>${G.hints}</b>pistas</div></div>
+ ${extra}<p>Técnicas que exigía: ${G.techs.map(t=>TECH[t].n).join(', ')}.</p>${an.html}
+ <div class="acts">${next?`<button class="pri" data-n="${next}">Nivel ${s.k+1}</button>`:`<button class="pri" data-n="quick:${key}">Otra partida</button>`}<button data-n="menu">Niveles</button><button data-n="close">Ver tablero</button></div>`).then(act)}
+function loseGame(){G.done=true;if(G.src.t!=='mem')statOf(mkKey(G.v,G.mode)).lost++;saveP();saveG();renderStats();render();
+ openDlg(`<h2>Tres errores</h2><p>La partida ha terminado. Usa las pistas para entender dónde se torció el razonamiento: es la forma más rápida de mejorar.</p>
+ <div class="acts"><button class="pri" data-n="${G.src.t==='level'?`lv:${mkKey(G.v,G.mode)}.${G.src.k}`:'quick:'+mkKey(G.v,G.mode)}">Reintentar</button><button data-n="menu">Niveles</button><button data-n="close">Ver tablero</button></div>`).then(act)}
+function streak(){let n=0;const t=new Date();if(P.daily[dkey(t)]==null)t.setDate(t.getDate()-1);while(P.daily[dkey(t)]!=null){n++;t.setDate(t.getDate()-1)}return n}
+
+/* ================= EJERCICIOS: PRUEBA Y ENTRENAMIENTO ================= */
+async function startTest(v='c'){if(busy||!await confirmLeave())return;SES={type:'test',v,i:0,res:[]};showView('play');loadEx()}
+async function startTrain(cat){if(busy||!await confirmLeave())return;SES={type:'train',cat,i:0,total:10,res:[]};showView('play');loadEx()}
+async function loadEx(){busy=true;hint=null;over(spin(SES.type==='test'?`Ronda ${SES.i+1} de ${TT().length}`:`Ejercicio ${SES.i+1} de ${SES.total}`,'Preparando la posición…'));
+ const seed=Math.random()*2**31|0;let r;
+ if(SES.type==='test'&&SES.i===0){const v=SES.v||'c';r=await generate(v==='k'?{...cfgFor(0,1,'k'),extra:24}:cfgFor(0,20,v),seed);r.mv=null;r.v=v==='c'?null:v}
+ else r=await findPosition(SES.type==='test'?TT()[SES.i].cats:[SES.cat],rngOf(seed),onTry('Buscando una posición que exija esa técnica'),SES.type==='test'?SES.v||'c':'c');
+ busy=false;over(null);
+ if(!r){SES.res.push({ok:false,t:0});return nextEx()}
+ const cats=SES.type==='test'?(TT()[SES.i].cats||['hs']):[SES.cat];
+ newG('ex',r.v?{t:'ex',m:0,v:r.v}:null,r,{limit:SES.type==='test'?TT()[SES.i].lim:0,need:SES.type==='test'?(TT()[SES.i].need||1):1,placed:0,pos:r.puzzle.slice(),mv:r.mv});
+ if(Math.max(...cats.map(c=>CATLV[c]))>1){const g=G.vals;for(let i=0;i<81;i++)G.notes[i]=g[i]?0:maskAt(g,i)}
+ panel(idlePanel());render()}
+function exDone(ok){if(!G||G.done)return;G.done=true;SES.res.push({ok,t:G.time,h:G.hints,e:G.errors});
+ const mv=G.mv||nextMove(G.pos);
+ if(mv){hint={kind:'step',steps:stepsOf(G.pos,mv),stage:2,idx:0,ex:true,ok,t:G.time};drawHint()}else{hint=null;panel(`<p class="k">${ok?'Correcto':'Sin resolver'}</p><h2>${ok?'¡Bien!':'Siguiente'}</h2><div class="acts"><button class="pri" data-a="nextex">Continuar</button></div>`);render()}}
+function nextEx(){if(!SES)return;SES.i++;if(SES.i>=(SES.type==='test'?TT().length:SES.total))return finishSes();loadEx()}
+function finishSes(){const r=SES.res;hint=null;
+ if(SES.type==='test'&&SES.v&&SES.v!=='c'){const v=SES.v,TS=TT(),nn=TS[0].need,sp=r[0]?.ok?r[0].t/nn:0;
+  const lvl=v==='k'?(r[2]?.ok?(r[1]?.ok&&r[2].t<=90?2:1):0):(r[2]?.ok?(P.test?.lvl>=3?3:2):r[1]?.ok?1:0);
+  const k=v==='k'?(sp&&sp<15?11:1):(sp&&sp<6?21:sp&&sp<10?11:1),MI=modeInfo(v,lvl),tr=v==='k'?(lvl===0?'cg':'r45'):(lvl<2?'hsd':'int');
+  P.vtest[v]={d:Date.now(),lvl,sp,ok:r.map(x=>x.ok?1:0),k};saveP();checkAch({type:'test'});SES=null;panel(IDLE());
+  openDlg(`<h2>${VNAME[v]}: empieza en ${MI.n}</h2>
+  <div class="bars">${TS.map((t,i)=>`<div class="brow"><span>${t.h.split(':')[0]}</span><div class="tr"><div class="${r[i]?.ok?'':'h'}" style="width:${r[i]?.ok?Math.max(8,100-r[i].t/t.lim*100):100}%"></div></div><em>${r[i]?.ok?fmt(r[i].t):'no'}</em></div>`).join('')}</div>
+  <p>${sp?`Velocidad: <b>${sec(sp)}</b> por número.`:'No completaste la ronda de velocidad.'} Te recomiendo <b>${VNAME[v]} ${MI.n.toLowerCase()}, nivel ${k}</b>.</p>
+  <div class="acts"><button class="pri" data-n="lv:${mkKey(v,lvl)}.${k}">Empezar ahí</button><button data-n="train:${tr}">Entrenar ${CATS[tr].toLowerCase()}</button><button data-n="menu">Niveles</button></div>`).then(act);return}
+ if(SES.type==='test'){const sp=r[0].ok?r[0].t/5:0,lvl=r[4]?.ok?3:r[3]?.ok?2:(r[1]?.ok||r[2]?.ok)?1:0,k=sp&&sp<6?21:sp&&sp<10?11:1;
+  P.test={d:Date.now(),lvl,sp,ok:r.map(x=>x.ok?1:0),k};saveP();checkAch({type:'test'});SES=null;panel(IDLE());
+  openDlg(`<h2>Tu punto de partida: ${MODES[lvl].n}</h2>
+  <div class="bars">${TEST.map((t,i)=>`<div class="brow"><span>${t.h.split(':')[0]}</span><div class="tr"><div class="${r[i]?.ok?'':'h'}" style="width:${r[i]?.ok?Math.max(8,100-r[i].t/t.lim*100):100}%"></div></div><em>${r[i]?.ok?fmt(r[i].t):'no'}</em></div>`).join('')}</div>
+  <p>${sp?`Velocidad de escaneo: <b>${sec(sp)}</b> por número.`:'No completaste la ronda de velocidad.'} Te recomiendo empezar en <b>${MODES[lvl].n}, nivel ${k}</b>${lvl<3?` y entrenar «${CATS[['hsl','ns','int','xy'][lvl]]}» para subir al siguiente modo`:''}.</p>
+  <p style="font-size:14px;color:var(--mute)">Puedes elegir cualquier modo y nivel cuando quieras; esto es solo una orientación.</p>
+  <div class="acts"><button class="pri" data-n="lv:${lvl}.${k}">Empezar ahí</button>${lvl<3?`<button data-n="train:${['hsl','ns','int','xy'][lvl]}">Entrenar</button>`:''}<button data-n="menu">Niveles</button></div>`).then(act);return}
+ const ok=r.filter(x=>x.ok).length,ts=r.filter(x=>x.ok).map(x=>x.t),avg=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:0,cat=SES.cat;
+ const T=P.train[cat]=P.train[cat]||{runs:0,best:0,avg:0};T.runs++;T.best=Math.max(T.best,ok);if(avg&&(!T.avg||avg<T.avg))T.avg=avg;
+ saveP();checkAch({type:'train',cat,ok});SES=null;panel(IDLE());
+ openDlg(`<h2>${ok}/10 en ${CATS[cat]}</h2><div class="res3"><div><b>${ok}</b>aciertos</div><div><b>${avg?sec(avg):'—'}</b>tiempo medio</div><div><b>${T.best}/10</b>tu mejor</div></div>
+ <p>${ok>=8?'Dominas esta técnica. Prueba la siguiente o búscala en partidas reales.':ok>=5?'Vas bien. Otra ronda consolidará el patrón: la repetición espaciada es lo que más ayuda a fijarlo.':'Repasa la explicación de cada ejercicio y vuelve a intentarlo; el patrón se reconoce cada vez más rápido.'}</p>
+ <div class="acts"><button class="pri" data-n="train:${cat}">Otra ronda</button><button data-n="trainv">Otras técnicas</button></div>`).then(act)}
+
+/* ================= SPRINT ================= */
+const spBest=()=>Math.max(P.sprint.best,P.sprint.v.d||0,P.sprint.v.k||0),spRec=v=>v==='c'?P.sprint.best:P.sprint.v[v]||0;
+async function startSprint(v='c'){if(busy||!await confirmLeave())return;SES={type:'sprint',score:0,v};showView('play');G=null;loadSprintBoard()}
+async function loadSprintBoard(){busy=true;const t=G&&G.kind==='sprint'?G.time:0;over(spin(t?'¡Tablero completo!':'Prepárate…','Generando tablero'));
+ const v=SES.v||'c',cfg=v==='k'?{...cfgFor(0,1,'k'),extra:24}:cfgFor(0,20,v);
+ const r=await generate(cfg,Math.random()*2**31|0);busy=false;over(null);newG('sprint',{t:'sprint',m:0,v},r,{limit:60,time:t});panel(idlePanel());render()}
+function endSprint(){G.done=true;const s=SES.score,v=SES.v||'c',rec=s>spRec(v);if(v==='c')P.sprint.best=Math.max(P.sprint.best,s);else P.sprint.v[v]=Math.max(P.sprint.v[v]||0,s);P.sprint.n++;saveP();checkAch({type:'sprint',score:s});render();
+ openDlg(`<h2>${s} ${s===1?'número':'números'}</h2><p>Sprint ${VNAME[v].toLowerCase()}. ${rec?'¡Nuevo récord!':`Tu récord: ${spRec(v)}.`} Errores: ${G.errors}.</p><p style="font-size:14px;color:var(--mute)">Un sprint al día entrena la velocidad de procesamiento visual y la atención sostenida.</p>
+ <div class="acts"><button class="pri" data-n="sprint:${v}">Otra vez</button><button data-n="trainv">Entrenar</button></div>`).then(act)}
+
+/* ================= LOGROS ================= */
+const lvDone=m=>Object.keys(P.levels[m]||{}).length,starsAll=()=>Object.values(P.levels).reduce((a,L)=>a+Object.values(L||{}).reduce((s,l)=>s+(+l.s||0),0),0);
+const W=(x,m,t)=>x.type==='win'&&x.G.mode===m&&x.G.time<t;
+const ACH=[
+ ['first','Primer paso','Resuelve tu primer sudoku',()=>won()>=1],
+ ['ten','Constancia','Resuelve 10 sudokus',()=>won()>=10],
+ ['fifty','Hábito','Resuelve 50 sudokus',()=>won()>=50],
+ ['perfect','Partida perfecta','Resuelve un sudoku sin errores ni pistas',x=>x.type==='win'&&!x.G.errors&&!x.G.hints],
+ ['hard','Subiendo','Resuelve un sudoku difícil',()=>P.stats[2].won>=1],
+ ['expert','Experto','Resuelve un sudoku de experto',()=>P.stats[3].won>=1],
+ ['expnh','Mente clara','Resuelve un experto sin pistas',x=>x.type==='win'&&x.G.mode===3&&!x.G.hints],
+ ['f0','Rápido','Un fácil en menos de 4 minutos',x=>W(x,0,240)],
+ ['f1','Ágil','Un medio en menos de 7 minutos',x=>W(x,1,420)],
+ ['f2','Veloz','Un difícil en menos de 12 minutos',x=>W(x,2,720)],
+ ['f3','Relámpago','Un experto en menos de 20 minutos',x=>W(x,3,1200)],
+ ['daily1','Cita diaria','Completa un reto del día',()=>Object.keys(P.daily).length>=1],
+ ['streak3','Racha de 3','Reto del día 3 días seguidos',()=>streak()>=3],
+ ['streak7','Semana completa','Reto del día 7 días seguidos',()=>streak()>=7],
+ ['lv10','Escalador','Completa 10 niveles de un mismo modo',()=>[0,1,2,3].some(m=>lvDone(m)>=10)],
+ ['stars30','Constelación','Consigue 30 estrellas',()=>starsAll()>=30],
+ ['all60','Cima','Completa los 60 niveles de un modo',()=>[0,1,2,3].some(m=>lvDone(m)>=60)],
+ ['test','Punto de partida','Completa la prueba de nivel',()=>!!P.test],
+ ['sp15','Sprint','15 números en un sprint',()=>spBest()>=15],
+ ['sp25','Supersónico','25 números en un sprint',()=>spBest()>=25],
+ ['train1','Aprendiz','Completa un entrenamiento',()=>Object.keys(P.train).length>=1],
+ ['train10','Diez de diez','Acierta 10 de 10 en un entrenamiento',()=>Object.values(P.train).some(t=>t.best>=10)],
+ ['trainall','Enciclopedia','Entrena las 9 técnicas',()=>LEARN.every(l=>P.train[l.c])],
+ ['m_int','Ojo de lince','Aplica una intersección sin pista en una partida',()=>P.tech.int?.ok>=1],
+ ['m_np','Parejas','Aplica una pareja desnuda sin pista en una partida',()=>P.tech.np?.ok>=1],
+ ['m_xw','Ala en X','Aplica un X-Wing sin pista en una partida',()=>P.tech.xw?.ok>=1],
+ ['m_xy','Pinzas','Aplica un XY-Wing sin pista en una partida',()=>P.tech.xy?.ok>=1],
+ ['diag1','En diagonal','Resuelve un sudoku diagonal',()=>Object.keys(P.vstats).some(k=>k[0]==='d'&&P.vstats[k].won)],
+ ['killer1','Sumas y jaulas','Resuelve un Killer',()=>Object.keys(P.vstats).some(k=>k[0]==='k'&&P.vstats[k].won)],
+ ['killer2','Asesino de sumas','Resuelve un Killer difícil',()=>(P.vstats.k2?.won||0)>=1],
+ ['hours','Cerebro en forma','Juega 5 horas en total',()=>P.play>=18000],
+ ['mem1','Buena memoria','Completa un sudoku de memoria',()=>P.mem.n>=1],
+ ['mem10','Memoria fotográfica','Completa uno de memoria con 10 s de vista y sin mirar',x=>x.type==='mem'&&x.show<=10&&!x.peeks]];
+function checkAch(x){let got=[];for(const [id,n,,f] of ACH){if(!P.ach[id]){let ok=false;try{ok=f(x||{})}catch(e){}if(ok){P.ach[id]=Date.now();got.push(n)}}}
+ if(got.length){saveP();toast(`<b>Logro desbloqueado</b><br>${got.join(' · ')}`);if(view==='ach')renderAch()}}
+function renderAch(){const n=ACH.filter(a=>P.ach[a[0]]).length;$('achn').textContent=`${n} de ${ACH.length}`;$('achp').firstElementChild.style.width=n/ACH.length*100+'%';
+ $('ach').innerHTML=ACH.map(([id,t])=>{const at=P.ach[id];return`<button class="ach ${at?'':'off'}" data-a="${id}"><i>${at?'★':'?'}</i><b class="clamp2">${t}</b></button>`}).join('')}
+$('ach').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=ACH.find(x=>x[0]===b.dataset.a);if(!a)return;const at=P.ach[a[0]];
+ openDlg(`<h2>${at?'★ ':''}${a[1]}</h2><p>${a[2]}</p><p class="sub">${at?'Conseguido el '+new Date(+at).toLocaleDateString('es'):'Aún no conseguido.'}</p><div class="acts"><button class="pri" data-n="x">Vale</button></div>`)});
+
+/* ================= NIVELES ================= */
+let menuMode=0;
+const lastV=()=>{const l=P.log[P.log.length-1];return l&&l.v||'c'};
+function nextChallenge(v=lastV()){const lg=P.log.filter(l=>(l.v||'c')===v).slice(-3),last=lg[lg.length-1],T=v==='c'?P.test:P.vtest[v],top=v==='k'?2:3;
+ let m=last?last.m:T?T.lvl:0,why='';
+ const good=lg.length>=3&&lg.every(l=>l.m===m&&l.e===0&&l.t<=modeInfo(v,m).target&&l.h<=1);
+ const bad=lg.length>=2&&lg.slice(-2).every(l=>l.m===m&&(l.h>=4||l.e>=3));
+ if(bad)return{v,train:v==='k'?(m===0?'cg':'r45'):v==='d'&&m<2?'hsd':recommended(),m,why:'En tus dos últimas partidas necesitaste bastantes pistas o cometiste varios errores: un entrenamiento corto te ayudará más que otro tablero.'};
+ const key=()=>mkKey(v,m);
+ if(good&&m<top&&lvDone(key())>=10){m++;why='Tus tres últimas partidas fueron limpias y rápidas, y ya llevas 10 niveles: toca subir de dificultad.'}
+ const L=P.levels[key()]||{};let k=!lvDone(key())&&T&&T.lvl===m?T.k:1;while(L[k]&&k<60)k++;
+ if(!why)why=good?'Vas sin errores y a buen ritmo: sigue avanzando en tu modo.':last?'El siguiente nivel que te queda en tu modo actual.':T?'Según tu prueba de nivel.':'Para empezar en esta variante.';
+ return{v,m,k,why}}
+let menuV='c',ncV=null,menuTier=null;
+const ico=(id,o)=>`<span class="ic${o?' o':''}"><svg class="i"><use href="#i-${id}"/></svg></span>`;
+const tile=(n,id,title,sub,o)=>`<button class="tile" data-n="${n}">${ico(id,o)}<b>${title}</b><small>${sub}</small></button>`;
+function renderHome(){const T=P.test,dp=dailyPick(),dd=P.daily[dkey()],VT=P.vtest;
+ if(ncV==null)ncV=lastV();
+ const fresh=!T&&!P.log.length&&!VT.d&&!VT.k,live=G&&!G.done&&G.kind==='game';
+ const nc=nextChallenge(ncV);
+ const chips=`<div class="vchip" role="group" aria-label="Variante">${Object.entries(VNAME).map(([v,n])=>`<button data-nv="${v}" aria-pressed="${v===ncV}">${n}</button>`).join('')}</div>`;
+ const target=nc.train?'train:'+nc.train:`lv:${mkKey(nc.v,nc.m)}.${nc.k}`;
+ const title=nc.train?'Entrenar: '+CATS[nc.train]:`${nc.v!=='c'?VNAME[nc.v]+' · ':''}${modeInfo(nc.v,nc.m).n} · nivel ${nc.k}`;
+ const hero=fresh?`<div class="hero"><p class="k">Bienvenido</p><h2>¿Por dónde empiezo?</h2><p class="why2 clamp2">Una prueba de 5 minutos mide tu nivel y te dice qué dificultad te conviene.</p>
+  <div class="row"><button class="big pri" data-n="test">Prueba de nivel</button></div><div class="row"><button class="big sec" data-n="lv:0.1">Jugar fácil</button></div></div>`
+ :`<div class="hero">${chips}<p class="k">${live?'Partida en curso':'Tu siguiente reto'}</p><h2 class="clamp2">${live?label().replace(/<[^>]+>/g,''):title}</h2>
+  <p class="why2 clamp2">${live?`Llevas ${fmt(G.time)} · ${G.errors} ${G.errors===1?'error':'errores'}.`:nc.why}</p>
+  <div class="row">${live?`<button class="big pri" data-go="play">Continuar</button><button class="big sec" data-n="${target}">Nuevo reto</button>`:`<button class="big pri" data-n="${target}">${nc.train?'Entrenar':'Jugar'}</button>`}</div></div>`;
+ const nLv=Object.values(P.levels).reduce((a,L)=>a+Object.keys(L||{}).length,0),nAch=ACH.filter(a=>P.ach[a[0]]).length;
+ $('home').innerHTML=hero+`<div class="tiles">
+  ${tile('menu','lv','Niveles',`${nLv} de 660 superados`)}
+  ${tile('daily','cal','Reto del día',dd!=null?`Hecho en ${fmt(dd)} · racha ${streak()}`:`Hoy: ${dailyName(dp)}`,dd==null)}
+  ${tile('sprintc','bolt','Sprint 60 s',`Récord ${spBest()}`)}
+  ${tile('mem','eye','Memoria',`Vista ${P.mem.show} s`)}
+  ${tile('trainv','target','Entrenar',CATS[recommended()])}
+  ${tile('testc','gauge','Prueba de nivel',T?`Tu nivel: ${MODES[T.lvl].n}`:'5 minutos')}
+  ${tile('achv','cup','Logros',`${nAch} de ${ACH.length}`)}
+  ${tile('stats','chart','Progreso',`${won()} resueltos`)}</div>`}
+$('home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.nv){ncV=b.dataset.nv;renderHome();return}
+ if(b.dataset.go){showView(b.dataset.go);return}
+ const n=b.dataset.n;
+ if(n==='achv')return showView('ach');if(n==='stats')return showView('stats');
+ if(n==='sprintc')return openDlg(`<h2>Sprint de 60 segundos</h2><p>Coloca todos los números que puedas en un minuto. Cada acierto suma 1 y cada error resta 1.</p>
+  <div class="choice">${Object.entries(VNAME).map(([v,nm],i)=>`<button class="${i?'':'pri'}" data-n="sprint:${v}"><b>${nm}</b><small>Récord ${spRec(v)}</small></button>`).join('')}</div>
+  <div class="acts"><button data-n="x">Cancelar</button></div>`).then(r=>{if(r&&r!=='x')act(r)});
+ if(n==='testc'){const VT=P.vtest,T=P.test,lv=(v,t)=>t?`Tu nivel: ${modeInfo(v,t.lvl).n}`:'Sin hacer';
+  return openDlg(`<h2>Prueba de nivel</h2><p>Rondas cortas sin pistas que miden tu velocidad y las técnicas que dominas. Al final te recomiendo por dónde empezar.</p>
+  <div class="choice"><button class="pri" data-n="test"><b>Clásico · 5 rondas</b><small>${lv('c',T)}</small></button><button data-n="test:d"><b>Diagonal · 3 rondas</b><small>${lv('d',VT.d)}</small></button><button data-n="test:k"><b>Killer · 3 rondas</b><small>${lv('k',VT.k)}</small></button></div>
+  <div class="acts"><button data-n="x">Cancelar</button></div>`).then(r=>{if(r&&r!=='x')act(r)})}
+ act(n)});
+
+function renderMenu(){const MS=menuV==='k'?KMODES:MODES;if(menuMode>=MS.length)menuMode=MS.length-1;
+ const key=mkKey(menuV,menuMode),MI=modeInfo(menuV,menuMode),L=P.levels[key]||{},done=Object.keys(L).length,st=Object.values(L).reduce((a,l)=>a+(+l.s||0),0);
+ let nextK=1;while(L[nextK]&&nextK<60)nextK++;
+ if(menuTier==null)menuTier=(nextK-1)/20|0;
+ const t=menuTier;
+ $('menu').innerHTML=`<div class="seg" role="group" aria-label="Variante">${Object.entries(VNAME).map(([v,n])=>`<button data-mv="${v}" aria-pressed="${v===menuV}">${n}</button>`).join('')}</div>
+ <div class="sheet lvbox">
+  <div class="seg" role="group" aria-label="Dificultad">${MS.map((m,i)=>`<button data-mm="${i}" aria-pressed="${i===menuMode}">${m.n}</button>`).join('')}</div>
+  <div class="lvinfo"><div><b>${done}/60 niveles · ${st}/180 ★</b><p class="clamp2">${MI.d}</p></div><button class="btn pri" data-n="quick:${key}">Partida libre</button></div>
+  <div class="seg" role="group" aria-label="Tramo">${[0,1,2].map(i=>`<button data-tier="${i}" aria-pressed="${i===t}" title="${MI.tiers[i]}">${i*20+1}–${i*20+20}</button>`).join('')}</div>
+  <p class="sub ell" style="margin-top:-4px">${MI.tiers[t]}</p>
+  <div class="lvg">${[...Array(20)].map((_,j)=>{const k=t*20+j+1,l=L[k];return`<button class="lv ${l?'done':''} ${k===nextK&&!l?'next':''}" data-n="lv:${key}.${k}" aria-label="Nivel ${k}${l?', '+l.s+' estrellas':''}">${k}<small>${l?'★'.repeat(+l.s||1):''}</small></button>`}).join('')}</div>
+ </div>`}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.mm!=null){menuMode=+b.dataset.mm;menuTier=null;renderMenu();return}
+ if(b.dataset.mv){menuV=b.dataset.mv;menuTier=null;renderMenu();return}
+ if(b.dataset.tier!=null){menuTier=+b.dataset.tier;renderMenu();return}
+ act(b.dataset.n)});
+
+/* ================= ENTRENAR ================= */
+const LEARN=[
+ {c:'hs',l:'Fácil',n:'Único oculto en caja',d:'Un número solo tiene un sitio posible dentro de una caja, aunque esa celda admita otros números.',t:'Elige un número y mira cómo los iguales de las cajas vecinas bloquean filas y columnas.'},
+ {c:'hsl',l:'Fácil',n:'Único oculto en línea',d:'Lo mismo, pero en una fila o columna: el número solo cabe en una de sus celdas.',t:'Recorre la línea preguntando por un número concreto; los bloqueos vienen de columnas y cajas.'},
+ {c:'ns',l:'Medio',n:'Único desnudo',d:'Una celda ve ocho números distintos en su fila, columna y caja: solo le queda uno.',t:'Mira desde la celda y cuenta del 1 al 9.'},
+ {c:'int',l:'Difícil',n:'Intersección',d:'Si dentro de una caja un número solo puede ir en una fila (o columna), se elimina de esa fila fuera de la caja. Y al revés.',t:'Con notas, busca candidatos alineados dentro de una caja.'},
+ {c:'np',l:'Difícil',n:'Pareja desnuda',d:'Dos celdas de una unidad con los mismos dos candidatos: esos números son suyos y salen del resto de la unidad.',t:'Busca notas idénticas de dos números.'},
+ {c:'hp',l:'Experto',n:'Pareja oculta',d:'Dos números que solo caben en las mismas dos celdas de una unidad: esas celdas pierden el resto de candidatos.',t:'Cuenta, para cada número, cuántos sitios tiene en la unidad.'},
+ {c:'trio',l:'Experto',n:'Tríos',d:'Tres celdas con solo tres candidatos entre todas (desnudo), o tres números que solo caben en tres celdas (oculto).',t:'No todas las celdas tienen que tener los tres números.'},
+ {c:'xw',l:'Experto',n:'X-Wing',d:'Un número con solo dos sitios en dos filas, y en las mismas dos columnas, forma un rectángulo: se elimina del resto de esas columnas.',t:'Revisa un número cada vez, fila por fila.'},
+ {c:'xy',l:'Experto',n:'XY-Wing',d:'Un pivote {A,B} y dos pinzas {A,C} y {B,C}: cualquier celda que vea a ambas pinzas no puede ser C.',t:'Busca celdas de dos candidatos conectadas entre sí.'},
+ {c:'hsd',l:'Diagonal',n:'Único en diagonal',d:'En el sudoku diagonal, un número solo tiene un sitio posible en una de las dos diagonales. Es fácil pasarlo por alto porque la vista no está acostumbrada a recorrer en diagonal.',t:'Recorre la diagonal preguntando por cada número que le falta; los bloqueos vienen de filas, columnas y cajas.'},
+ {c:'cg',l:'Killer',n:'Combinación de jaula',d:'Una jaula pequeña con una suma extrema solo admite unos números: 3 en dos celdas es 1+2; 17 es 8+9; 6 en tres celdas es 1+2+3. Si además una de sus celdas ya ve uno de esos números, el otro queda fijado.',t:'Empieza por las jaulas de suma muy baja o muy alta: tienen pocas combinaciones.'},
+ {c:'r45',l:'Killer',n:'Regla del 45',d:'Toda fila, columna o caja suma 45. Si las jaulas que caben enteras en una unidad suman 38, la celda que queda fuera de ellas vale 7. También funciona al revés, con la celda que sobresale.',t:'Busca cajas o filas donde casi todas las jaulas quepan dentro: queda una sola celda suelta.'}];
+function recommended(){if(P.test&&P.test.lvl<3){const c=['hsl','ns','int','xy'][P.test.lvl];if(!P.train[c]||P.train[c].best<8)return c}
+ const w=Object.entries(P.tech).filter(([c,t])=>t.h>0&&c!=='sf').sort((a,b)=>b[1].h/(b[1].ok+b[1].h)-a[1].h/(a[1].ok+a[1].h))[0];return w?w[0]:'hs'}
+function renderTrain(){const rc=recommended();
+ $('train').innerHTML=LEARN.map(l=>{const T=P.train[l.c];return`<button class="tc ${l.c===rc?'rec':''}" data-t="${l.c}"><em>${l.c===rc?'Recomendado':l.l}</em><b class="clamp2">${l.n}</b><small>${T?`Mejor ${T.best}/10${T.avg?' · '+sec(T.avg):''}`:'Sin practicar'}</small></button>`}).join('')}
+$('train').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=LEARN.find(x=>x.c===b.dataset.t);if(!l)return;const T=P.train[l.c];
+ openDlg(`<span class="lvl">${l.l}</span><h2 style="margin-top:8px">${l.n}</h2><p>${l.d}</p><div class="why"><b>Truco.</b> ${l.t}</div>${T?`<p class="sub">${T.runs} ${T.runs===1?'ronda':'rondas'} · mejor ${T.best}/10${T.avg?' · '+sec(T.avg)+' de media':''}</p>`:''}
+ <p class="sub">10 posiciones reales en las que el siguiente paso exige esta técnica. Al acertar o rendirte ves el razonamiento completo.</p>
+ <div class="acts"><button class="pri" data-n="train:${l.c}">Practicar</button><button data-n="x">Cerrar</button></div>`).then(r=>{if(r&&r!=='x')act(r)})});
+
+/* ================= ESTADÍSTICAS ================= */
+function renderStats(){const S=P.stats,w=won(),tt=S.reduce((a,s)=>a+s.tt,0),te=S.reduce((a,s)=>a+s.te,0);
+ $('big').innerHTML=`<div><b>${w}</b>sudokus resueltos</div><div><b>${fmt(P.play)}</b>tiempo de juego</div><div><b>${w?(te/w).toFixed(1):'—'}</b>errores por partida</div><div><b>${ACH.filter(a=>P.ach[a[0]]).length}/${ACH.length}</b>logros</div>`;
+ const vrow=v=>{const ks=Object.keys(P.vstats).filter(k=>k[0]===v).map(k=>P.vstats[k]),w=ks.reduce((a,x)=>a+x.won,0),lo=ks.reduce((a,x)=>a+x.lost,0),bs=ks.map(x=>x.best).filter(Boolean),tt=ks.reduce((a,x)=>a+x.tt,0),te=ks.reduce((a,x)=>a+x.te,0),n=(v==='k'?[0,1,2]:[0,1,2,3]).reduce((a,m)=>a+lvDone(v+m),0);
+  return`<tr><td>${VNAME[v]}</td><td>${w}</td><td>${n}/${v==='k'?180:240}</td><td>${bs.length?fmt(Math.min(...bs)):'—'}</td><td>${w?fmt(tt/w):'—'}</td></tr>`};
+ $('stt').tBodies[0].innerHTML=S.map((s,k)=>`<tr><td>${MODES[k].n}</td><td>${s.won}</td><td>${lvDone(k)}/60</td><td>${s.best?fmt(s.best):'—'}</td><td>${s.won?fmt(s.tt/s.won):'—'}</td></tr>`).join('')+vrow('d')+vrow('k');
+ const lg=P.log.filter(l=>l.spm).slice(-20),mx=Math.max(...lg.map(l=>l.spm),1);
+ $('trend').innerHTML=lg.length?lg.map(l=>`<div style="height:${l.spm/mx*100}%" title="${sec(l.spm)}"></div>`).join(''):'';
+ $('trendtx').textContent=lg.length?`Última: ${sec(lg[lg.length-1].spm)} · mejor: ${sec(Math.min(...lg.map(l=>l.spm)))}`:'Juega una partida para ver tu evolución.';
+ const rows=Object.keys(CATS).filter(c=>P.tech[c]),mt=Math.max(...rows.map(c=>P.tech[c].ok+P.tech[c].h),1);
+ $('mast').innerHTML=rows.length?rows.map(c=>{const t=P.tech[c];return`<div class="brow"><span>${CATS[c]}</span><div class="tr" style="display:flex"><div style="width:${t.ok/mt*100}%;border-radius:0"></div><div class="h" style="width:${t.h/mt*100}%;border-radius:0"></div></div><em>${t.ok+t.h}</em></div>`}).join(''):'<p class="sync">Aún sin datos.</p>'}
+[['optlimit','limit'],['opthl','hl'],['optclean','clean'],['optsnd','snd']].forEach(([id,k])=>{const el=$(id);el.onchange=()=>{P.opts[k]=el.checked;saveP();render()}});
+function renderAll(){[['optlimit','limit'],['opthl','hl'],['optclean','clean'],['optsnd','snd']].forEach(([id,k])=>$(id).checked=!!P.opts[k]);renderStats();if(view==='home')renderHome();if(view==='menu')renderMenu();if(view==='train')renderTrain();if(view==='ach')renderAch();render()}
+
+/* ================= VISTAS Y EVENTOS ================= */
+function showView(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ if(v==='home')renderHome();if(v==='stats')renderStats();if(v==='menu')renderMenu();if(v==='train')renderTrain();if(v==='ach')renderAch();
+ if(v==='play'){if((!G||G.done)&&!busy&&!SES){const c=nextChallenge();startGame(c.train?{t:'quick',m:c.m??0,v:c.v}:{t:'level',m:c.m,k:c.k,v:c.v})}else render()}}
+document.addEventListener('click',e=>{const b=e.target.closest('.top [data-go]');if(b)showView(b.dataset.go)});
+
+/* ================= INSTALAR COMO APP ================= */
+const WEB_URL='https://rafavazquez28.github.io/sudoku-logico/';
+let instEv=null;
+const IS_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;renderInst()});
+addEventListener('appinstalled',()=>{instEv=null;renderInst();toast('<b>App instalada</b><br>Ya la tienes en tu pantalla de inicio.')});
+async function doInstall(){if(!instEv){showView('set');return}instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;renderInst()}
+function renderInst(){$('instb').hidden=!instEv||isApp();const x=$('instx');if(!x)return;
+ if(isApp())x.innerHTML='<p>Ya la estás usando como app. Funciona sin conexión.</p>';
+ else if(window.__ART)x.innerHTML=`<p>Aquí dentro de Claude no se puede instalar. Abre la versión web en el navegador del móvil y añádela a la pantalla de inicio:</p><p><a href="${WEB_URL}" target="_blank" rel="noopener">${WEB_URL.replace('https://','')}</a></p><p class="sub">Tu progreso de aquí no pasa solo: usa «Copiar mi progreso» y pégalo en la app.</p>`;
+ else if(instEv)x.innerHTML='<p>Se instala como una app más: pantalla completa, icono propio y funciona sin conexión.</p><div class="acts" style="margin-top:0"><button class="pri" id="instgo">Instalar app</button></div>';
+ else if(IS_IOS)x.innerHTML='<p>En Safari toca <b>Compartir</b> (el cuadrado con la flecha) y elige <b>«Añadir a pantalla de inicio»</b>.</p>';
+ else x.innerHTML='<p>Abre el menú del navegador (⋮) y elige <b>«Instalar app»</b> o <b>«Añadir a pantalla de inicio»</b>.</p>'}
+$('instb').onclick=doInstall;
+document.addEventListener('click',e=>{if(e.target.closest('#instgo'))doInstall()});
+const b64e=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+$('expb').onclick=async()=>{const code='SDK1:'+b64e(JSON.stringify(P));let ok=false;try{await Promise.race([navigator.clipboard.writeText(code),new Promise((_,j)=>setTimeout(j,1500))]);ok=true}catch(e){}
+ if(ok)toast('<b>Progreso copiado</b><br>Pégalo en la app con «Pegar progreso».');
+ else{await openDlg(`<h2>Tu progreso</h2><p>Copia este código entero:</p><textarea id="expt" readonly style="width:100%;height:140px;font:12px monospace;border-radius:10px;padding:8px">${code}</textarea><div class="acts"><button class="pri" data-n="ok">Hecho</button></div>`)}};
+$('impb').onclick=async()=>{const pre='';
+ const r=await openDlg(`<h2>Pegar progreso</h2><p>Pega el código que copiaste en la otra versión. Sustituye el progreso de aquí.</p><textarea id="impt" style="width:100%;height:120px;font:12px monospace;border-radius:10px;padding:8px">${pre}</textarea><div class="acts"><button class="pri" data-n="ok">Cargar</button><button data-n="no">Cancelar</button></div>`);
+ if(r!=='ok')return;const v=($('impt').value||'').trim();
+ try{if(!v.startsWith('SDK1:'))throw 0;const d=normalize(JSON.parse(b64d(v.slice(5))));P=d;saveP();renderAll();toast('<b>Progreso cargado</b>')}catch(e){toast('<b>Código no válido</b><br>Cópialo de nuevo entero.')}};
+renderInst();
+$('stabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.st;[...$('stabs').children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));document.querySelectorAll('.stab').forEach((x,j)=>x.classList.toggle('on',j===i))});
+function setPause(p){if(!G||G.done||busy)return;paused=p;
+ if(p)over(`<strong>En pausa</strong><p>${fmt(G.time)} · el tablero está oculto</p><button class="cta" id="resume">Continuar</button>`);else over(null);
+ board.style.filter=p?'blur(10px)':''}
+$('overin').addEventListener('click',e=>{if(e.target.id==='resume')setPause(false)});
+$('pause').addEventListener('click',()=>setPause(!paused));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.done&&!busy&&G.kind==='game')setPause(true)});
+setInterval(()=>{if(!G||G.done||paused||busy||document.hidden||view!=='play'||$('dlg').open)return;G.time++;P.play++;if(G.mem&&(G.time===G.mem.show||G.time===G.mem.pk))render();else drawTime();
+ if(G.limit&&G.time>=G.limit){if(G.kind==='sprint')endSprint();else exDone(false);return}
+ if(G.time%10===0){saveG();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+ if(G.time%60===0)saveP()},1000);
+board.addEventListener('pointerdown',e=>{const c=e.target.closest('.cell');if(!c||paused)return;sel=+c.dataset.i;render()});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)input(+b.dataset.d)});
+$('undo').onclick=undo;$('erase').onclick=erase;$('auto').onclick=autoNotes;$('hintbtn').onclick=startHint;
+$('notesbtn').onclick=()=>{notesMode=!notesMode;render()};
+document.addEventListener('keydown',e=>{if(!G||view!=='play'||e.target.closest('input,dialog'))return;const k=e.key;
+ if(/^[1-9]$/.test(k)){input(+k);e.preventDefault()}
+ else if(k==='Backspace'||k==='Delete'||k==='0'){erase();e.preventDefault()}
+ else if(k.startsWith('Arrow')){if(sel<0)sel=0;const r=R(sel),c=C(sel);
+  sel=k==='ArrowUp'?((r+8)%9)*9+c:k==='ArrowDown'?((r+1)%9)*9+c:k==='ArrowLeft'?r*9+(c+8)%9:r*9+(c+1)%9;render();e.preventDefault()}
+ else if(k==='n'||k==='N'){notesMode=!notesMode;render()}
+ else if(k==='p'||k==='P'){if(!hint)startHint();else if(hint.stage===1){hint.stage=2;drawHint()}}
+ else if(k==='z'||k==='Z')undo();
+ else if(k===' '&&G.kind==='game'){setPause(!paused);e.preventDefault()}
+ else if(k==='Escape'&&hint&&!hint.ex){hint=null;drawHint()}});
+
+/* ================= ARRANQUE ================= */
+function start(d){
+ let g=d&&d.game;if(!g){try{g=JSON.parse(localStorage.getItem(GKEY))}catch(e){}}
+ renderAll();
+ if(g&&g.vals&&g.sol&&g.kind==='game'){G=g;useG();sel=G.vals.findIndex(v=>!v);panel(idlePanel());showView(d?.view||'home')}
+ else showView('home');
+ initSync()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
