@@ -107,7 +107,22 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .notes span.x{color:var(--bad);text-decoration:line-through;font-weight:700}
 .notes span.k{color:var(--acc);font-weight:700}
 .cell.h-area{background:var(--accbg)}
-.cell.h-x::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(196,22,47,.25) 5px 7px)}
+.cell.h-x{background:var(--badbg)}
+.cell.h-x::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:var(--bad);font-size:6cqw;font-weight:700;opacity:.85;animation:pin .3s ease}
+.bdg{position:absolute;top:1px;right:2px;min-width:max(13px,3.4cqw);height:max(13px,3.4cqw);padding:0 2px;border-radius:99px;background:var(--acc);color:#fff;font:700 max(9px,2.3cqw)/max(13px,3.4cqw) Lexend,sans-serif;text-align:center;font-style:normal;z-index:2;animation:pin .3s ease}
+.cell.h-x .bdg{background:var(--bad)}
+@keyframes pin{from{transform:scale(.3);opacity:0}}
+.cell.q{box-shadow:inset 0 0 0 3px var(--acc);animation:qp 1.4s ease-in-out infinite}
+.qm{position:absolute;inset:0;display:grid;place-items:center;font-size:6cqw;color:var(--acc);font-weight:700}
+@keyframes qp{50%{box-shadow:inset 0 0 0 5px var(--acc)}}
+ol.stp{margin:6px 0 8px;padding:0;list-style:none;display:grid;gap:5px}
+ol.stp li{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:10px;background:var(--soft);opacity:.45;cursor:pointer;transition:opacity .25s}
+ol.stp li.on{opacity:1}ol.stp li.cur{box-shadow:inset 0 0 0 2px var(--acc)}
+ol.stp li>i{flex:none;font-style:normal;font-weight:700;font-size:12px;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;background:var(--acc);color:#fff}
+ol.stp li>i.x{background:var(--bad)}ol.stp li>i.ok{background:var(--solid)}
+.qbox{background:var(--accbg);border-radius:12px;padding:8px 11px;margin:4px 0 8px;font-size:14.5px}
+@media(orientation:portrait) and (max-width:899px){body.xpl .tools,body.xpl .pad{display:none}
+ .panel .acts button{min-height:38px;padding:0 13px;font-size:14px}}
 .cell.h-blk{box-shadow:inset 0 0 0 3px var(--user);border-radius:6px}
 .cell.h-key{background:var(--accbg);box-shadow:inset 0 0 0 2px var(--acc)}
 .cell.h-tgt{background:var(--acc);color:#fff}.cell.h-tgt .notes{color:#fff}
@@ -557,7 +572,8 @@ async function findPosition(cats,rng,onTry,v='c'){if(cats.length===1&&(cats[0]==
   if(lv>=3&&!cats.some(c=>Object.keys(r.c).some(t=>T2C[t]===c)))continue;
   const g=r.puzzle.slice();let best=null;
   for(let n=0;n<81&&g.some(v=>!v);n++){const mv=nextMove(g);if(!mv)break;
-   if(has(mv)){const sc=lv<=1?mv.n:mv.chain.length*10+mv.n;if(!best||sc<best.sc)best={sc,g:g.slice(),mv}}
+   const gaps=mv.st.t==='hs'?U[mv.st.u].filter(i=>!g[i]).length:9;/* evita «el único hueco de la fila»: tiene que haber donde dudar */
+   if(has(mv)&&gaps>=3){const sc=lv<=1?mv.n:mv.chain.length*10+mv.n;if(!best||sc<best.sc)best={sc,g:g.slice(),mv}}
    g[mv.st.cell]=mv.st.d}
   if(best&&(lv>1||best.sc<=3))return{puzzle:best.g,sol:r.sol,mv:best.mv,v:v==='c'?null:v}}
  return null}
@@ -600,6 +616,7 @@ const $=id=>document.getElementById(id);
 const nm=i=>`<span class="cn">F${R(i)+1}·C${C(i)+1}</span>`;
 const un=u=>u<9?`la fila ${u+1}`:u<18?`la columna ${u-8}`:u<27?`la caja ${u-17}`:u===27?'la diagonal principal':'la diagonal secundaria';
 const N=d=>`<span class="n">${d}</span>`;
+const cap=s=>s[0].toUpperCase()+s.slice(1);
 const lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
 const cells=a=>lst(a.map(nm));
 const dl=m=>lst(digs(m).map(N));
@@ -619,22 +636,27 @@ function label(){if(!G)return'Sudoku';const s=G.src||{};
  if(s.t==='mem')return G.time<G.mem.show?`Memoria · se ocultan en <b>${G.mem.show-G.time} s</b>`:`Memoria · miradas <b>${G.mem.peeks}</b>`;
  const pre=`${s.v&&s.v!=='c'?VNAME[s.v]+' · ':''}${modeInfo(s.v,s.m).n}`;
  if(s.t==='level')return`${pre} · nivel ${s.k}`;if(s.t==='daily')return`Reto del día · ${pre}`;return`${pre} · partida libre`}
-function render(){
+function render(){document.body.classList.toggle('xpl',!!(hint&&hint.stage===2&&view==='play'));
  if(!G){$('lbl').innerHTML='Sudoku';return}
  const hid=i=>!!(G.mem&&!G.done&&G.given[i]&&G.time>=G.mem.show&&G.time>=G.mem.pk);
  const hv=hint&&hint.view,sv=sel>=0&&!hid(sel)?G.vals[sel]:0,showCand=hint&&hint.stage>1&&hv&&hv.cand;
  const S=k=>new Set(hv&&hv[k]||[]),area=S('area'),xx=S('x'),blk=S('blk'),key=S('key'),elim=new Map(hv&&hv.elim||[]),tgt=hv&&hv.tgt!=null?hv.tgt:-1;
+ const bdg=new Map(hv&&hv.bdg||[]),qc=G.kind==='ex'&&G.tgt!=null&&!G.done&&!hint?G.tgt:-1,qa=qc>=0&&G.qv&&G.qv.area?new Set(G.qv.area):null;
  for(let i=0;i<81;i++){const el=cellEls[i],v=G.vals[i],cl=['cell','c'+C(i),'r'+R(i)];
+  if(i===qc)cl.push('q');if(qa&&qa.has(i))cl.push('h-area');
   if(hv){if(area.has(i))cl.push('h-area');if(xx.has(i))cl.push('h-x');if(blk.has(i))cl.push('h-blk');if(key.has(i))cl.push('h-key');if(elim.has(i))cl.push('h-elim');if(tgt===i)cl.push('h-tgt')}
+  else if(qa&&sel===qc){}
   else if(sel>=0){if(i===sel)cl.push('sel');else if(P.opts.hl&&sv&&v===sv&&!hid(i))cl.push('same');else if(SEES[sel].has(i))cl.push('peer')}
   if(v){cl.push(G.given[i]?'g':'u');if(v!==G.sol[i])cl.push('bad')}
   if(hid(i))cl.push('hid');
   el.className=cl.join(' ');
   if(hid(i))el.innerHTML=DECO[i];else if(v)el.innerHTML=DECO[i]+'<span class="v">'+v+'</span>';
+  else if(hv&&hv.ans&&hv.ans[0]===i)el.innerHTML=DECO[i]+`<span class="v" style="animation:pin .4s ease">${hv.ans[1]}</span>`;
   else{let m=G.notes[i];const cm=showCand&&(key.has(i)||elim.has(i)||tgt===i)?hv.cand[i]:0;if(cm)m=cm;
    if(m){const em=elim.get(i)||0,km=key.has(i)?(hv.keyMask||cm):0;
     el.innerHTML=DECO[i]+'<div class="notes">'+[1,2,3,4,5,6,7,8,9].map(d=>`<span class="${em&B(d)?'x':km&B(d)?'k':(!hv&&P.opts.hl&&sv===d?'hi':'')}">${m&B(d)?d:''}</span>`).join('')+'</div>'}
-   else el.innerHTML=DECO[i]}
+   else el.innerHTML=DECO[i]+(i===qc?'<span class="qm">?</span>':'')}
+  if(bdg.has(i))el.insertAdjacentHTML('beforeend',`<i class="bdg">${bdg.get(i)}</i>`);
   el.setAttribute('aria-label',`Fila ${R(i)+1}, columna ${C(i)+1}, ${hid(i)?'oculta':v||'vacía'}`)}
  const cnt=Array(10).fill(0);G.vals.forEach((v,i)=>{if(v&&v===G.sol[i])cnt[v]++});
  padBtns.forEach((b,k)=>{const d=k+1;b.querySelector('small').textContent=9-cnt[d]||'';b.classList.toggle('done',cnt[d]>=9)});
@@ -668,8 +690,9 @@ function idlePanel(){if(!G)return IDLE();
  if(G.mem)return`<p class="k">Memoria de trabajo</p><h2>Memoriza las cifras de partida</h2><p>Tienes ${G.mem.show} segundos para mirarlas. Después se ocultan (verás un punto) y tendrás que completar el sudoku recordándolas. Tus propios números siguen visibles.</p>
  <div class="why">Truco: no intentes memorizarlo todo. Fíjate en las cajas más llenas y en los números que más se repiten; el resto lo deducirás.</div><div class="acts"><button data-a="peek">Mirar 3 segundos</button></div>`;
  if(G.kind==='sprint')return`<p class="k">Sprint de 60 segundos</p><h2>Coloca todos los que puedas</h2><p>Cada acierto suma 1 y cada error resta 1. Cuando completes el tablero aparece otro.</p><div class="why">${G.v==="k"?"Truco: empieza por las jaulas pequeñas con una sola combinación posible y las celdas que les faltan.":G.v==="d"?"Truco: las celdas de las diagonales tienen más restricciones; empieza por ellas.":"Truco: recorre los números del 1 al 9 y busca en cada caja el sitio único."}</div>`;
- if(G.kind==='ex'){if(SES.type==='test'){const t=TT()[SES.i];return`<p class="k">Prueba de nivel${SES.v!=='c'?' '+VNAME[SES.v].toLowerCase():''} · ronda ${SES.i+1} de ${TT().length}</p><h2>${t.h}</h2><p>${t.p}</p><p>Tiempo máximo: ${fmt(t.lim)}. No hay pistas en la prueba.</p><div class="acts"><button data-a="skip">No lo veo</button></div>`}
-  const L=LEARN.find(l=>l.c===SES.cat);return`<p class="k">Entrenamiento · ${SES.i+1} de ${SES.total}</p><h2>${CATS[SES.cat]}</h2><p>Coloca el número que se desbloquea con esta técnica.${CATLV[SES.cat]>1?' Las notas están rellenas para ayudarte.':''}</p><div class="why"><b>Recuerda.</b> ${L.d} ${L.t}</div><div class="acts"><button data-a="skip">No lo veo</button></div>`}
+ if(G.kind==='ex'){const Q=G.tgt!=null?`<h2>¿Qué número va en la casilla naranja?</h2><div class="qbox">${G.q}</div>`:'';
+  if(SES.type==='test'){const t=TT()[SES.i];return`<p class="k">Prueba de nivel${SES.v!=='c'?' '+VNAME[SES.v].toLowerCase():''} · ronda ${SES.i+1} de ${TT().length} · ${t.h}</p>${Q||`<h2>${t.h}</h2><p>${t.p}</p>`}<p class="sub">Tiempo máximo: ${fmt(t.lim)}. Sin pistas: si no lo ves, pulsa «No lo veo» y te lo explico.</p><div class="acts"><button data-a="skip">No lo veo</button></div>`}
+  const L=LEARN.find(l=>l.c===SES.cat);return`<p class="k">Entrenamiento · ${CATS[SES.cat]} · ${SES.i+1} de ${SES.total}</p>${Q||`<h2>${CATS[SES.cat]}</h2><p>Coloca el número que se desbloquea con esta técnica.</p>`}<div class="why"><b>Recuerda.</b> ${L.d} ${L.t}</div><div class="acts"><button data-a="skip">No lo veo</button></div>`}
  return IDLE()}
 const panel=html=>{$('panel').innerHTML=html};
 function showMsg(html){const m=$('msg');m.innerHTML=html;m.className='msg on';clearTimeout(showMsg.t);showMsg.t=setTimeout(()=>m.className='msg',7000)}
@@ -702,19 +725,36 @@ function explain(st,g,chain,cand){
    for(let p=0;p<81;p++)if(g[p]===d){const cv=[...left].filter(i=>SEES[p].has(i));if(cv.length>bc.length){bp=p;bc=cv}}
    if(bp<0)break;bc.forEach(i=>left.delete(i));groups.push([bp,bc]);blk.push(bp)}
   const byChain=xs.filter(i=>!PEERS[i].some(p=>g[p]===d));
-  const li=groups.map(([p,cs])=>`<li>El ${N(d)} de ${nm(p)} cubre ${relName(p,cs[0])} → ${cells(cs)} ${cs.length>1?'quedan descartadas':'queda descartada'}.</li>`);
-  byChain.forEach(i=>{const k=chainRef(chain,i,d);li.push(`<li>En ${nm(i)} el ${N(d)} se descartó en el paso ${k+1} (${TECH[chain[k]?.t]?.n||'anterior'}).</li>`)});
+  const seq=[{area:U[u],tgt:cell}],li=[`<li data-s="0"><i>?</i><span>${cap(un(u))} (resaltada) necesita un ${N(d)}. Tiene ${xs.length+1} huecos libres. ¿En cuál puede ir?</span></li>`];
+  let accX=[],accB=[],accBd=[];
+  groups.forEach(([p,cs],k)=>{const n=k+1,rk=relKey(p,cs[0]);accX=accX.concat(cs);accB.push(p);accBd.push([p,n],...cs.map(c=>[c,n]));
+   seq.push({area:U[u],tgt:cell,x:accX.slice(),blk:accB.slice(),bdg:accBd.slice()});
+   li.push(`<li data-s="${n}"><i>${n}</i><span>El ${N(d)} marcado con <b>${n}</b> está en la misma ${rk} que ${cs.length>1?`los ${cs.length} huecos`:'el hueco'} ✕${n}. Un número no puede repetirse en una ${rk} → ahí no puede ir el ${N(d)}.</span></li>`)});
+  if(byChain.length){accX=accX.concat(byChain);seq.push({area:U[u],tgt:cell,x:accX.slice(),blk:accB.slice(),bdg:accBd.slice()});
+   li.push(`<li data-s="${seq.length-1}"><i class="x">✕</i><span>${byChain.length>1?'Otros huecos ya':'Otro hueco ya'} no admit${byChain.length>1?'en':'e'} el ${N(d)} por el paso anterior (${TECH[chain[chainRef(chain,byChain[0],d)]?.t]?.n||'descarte'}).</span></li>`)}
+  const fin={area:U[u],x:xs,blk,tgt:cell,bdg:accBd,ans:[cell,d]};seq.push(fin);
+  li.push(`<li data-s="${seq.length-1}"><i class="ok">✓</i><span>Solo queda la casilla naranja: ahí va el ${N(d)}.</span></li>`);
   return{title:`${T}: el ${d} en ${un(u)}`,soft:`En ${un(u)} hay un número que solo tiene un sitio posible. Piensa desde los números: ¿cuál falta y dónde puede ir?`,
-   body:`<p>En ${un(u)} falta el ${N(d)}. Veamos qué celdas pueden albergarlo:</p><ul>${li.join('')}</ul><p>${filled.length?'El resto de celdas de la unidad ya están ocupadas. ':''}Solo queda ${nm(cell)}: ahí tiene que ir el ${N(d)}.</p>`,
-   why:WHY.hs(u),view:{area:U[u],x:xs,blk,tgt:cell},softView:{area:U[u]},place:[cell,d]}}
+   q:`Mira ${un(u)} (resaltada): falta un número que solo cabe en esta casilla.`,qv:{area:U[u]},
+   body:`<ol class="stp">${li.join('')}</ol>`,seq,
+   why:WHY.hs(u),view:fin,softView:{area:U[u]},place:[cell,d]}}
  if(st.t==='ns'){const {cell,d}=st,by={fila:[],columna:[],caja:[],diagonal:[],jaula:[]},blk=[],via=[];
   for(let e=1;e<=9;e++){if(e===d)continue;const p=PEERS[cell].find(p=>g[p]===e);
    if(p==null){via.push(e);continue}blk.push(p);by[relKey(p,cell)].push(e)}
-  const parts=Object.entries(by).filter(([,a])=>a.length).map(([k,a])=>`<li>En su ${k}: ${lst(a.map(N))}</li>`);
-  if(via.length)parts.push(`<li>Descartados en los pasos anteriores: ${lst(via.map(N))}</li>`);
-  return{title:`${T}: ${nm(cell)} solo admite un número`,soft:`Hay una celda en la caja resaltada que solo puede contener un número. Mira desde la celda: ¿qué números ve?`,
-   body:`<p>La celda ${nm(cell)} ve estos números:</p><ul>${parts.join('')}</ul><p>Quedan descartados ocho números, así que el único posible es el ${N(d)}.</p>`,
-   why:WHY.ns(),view:{area:[...PEERS[cell]],blk,tgt:cell},softView:{area:U[18+X(cell)]},place:[cell,d]}}
+  const unitOf=k=>k==='fila'?U[R(cell)]:k==='columna'?U[9+C(cell)]:k==='caja'?U[18+X(cell)]:[...PEERS[cell]];
+  const seq=[{tgt:cell}],li=[`<li data-s="0"><i>?</i><span>¿Qué número cabe en la casilla naranja? Vamos a tachar los que ya ve.</span></li>`];
+  let accA=[],accB=[],seen=[];
+  Object.entries(by).filter(([,a])=>a.length).forEach(([k,a])=>{const n=seq.length;accA=accA.concat(unitOf(k));
+   const bs=PEERS[cell].filter(p=>a.includes(g[p])&&relKey(p,cell)===k);accB=accB.concat(bs);seen=seen.concat(a);
+   seq.push({area:accA.slice(),blk:accB.slice(),tgt:cell});
+   li.push(`<li data-s="${n}"><i>${n}</i><span>En ${k==='fila'?'su fila':k==='columna'?'su columna':k==='caja'?'su caja':'su '+k} ya están: ${lst(a.sort((x,y)=>x-y).map(N))}.</span></li>`)});
+  if(via.length){seq.push({area:accA.slice(),blk:accB.slice(),tgt:cell});li.push(`<li data-s="${seq.length-1}"><i class="x">✕</i><span>Descartados en el paso anterior: ${lst(via.map(N))}.</span></li>`)}
+  const fin={area:[...PEERS[cell]],blk,tgt:cell,ans:[cell,d]};seq.push(fin);
+  li.push(`<li data-s="${seq.length-1}"><i class="ok">✓</i><span>Del 1 al 9 solo falta el ${N(d)}: es el único que cabe.</span></li>`);
+  return{title:`${T}: la casilla solo admite un número`,soft:`Hay una celda en la caja resaltada que solo puede contener un número. Mira desde la celda: ¿qué números ve?`,
+   q:'Mira su fila, su columna y su caja: solo un número del 1 al 9 no aparece en ninguna.',qv:{},
+   body:`<ol class="stp">${li.join('')}</ol>`,seq,
+   why:WHY.ns(),view:fin,softView:{area:U[18+X(cell)]},place:[cell,d]}}
  const elimTxt=lst(st.elim.map(([i,m])=>`${nm(i)} (${dl(m)})`));
  const base={why:WHY[st.t](),view:{elim:st.elim,key:st.cells,cand,keyMask:st.m||(st.d?B(st.d):0)}};
  if(st.t==='pt'){const {d,u,line}=st;return{...base,title:`${T}: el ${d} en ${un(u)}`,soft:`Mira ${un(u)} y el número ${d}. ¿Dónde puede ir dentro de esa caja?`,softView:{area:U[u]},
@@ -762,14 +802,24 @@ function drawHint(){if(!hint){panel(idlePanel());render();return}
   let acts=(hint.idx>0?'<button data-a="prev">Anterior</button>':'')+(!last?'<button class="pri" data-a="next">Siguiente paso</button>':'');
   if(hint.ex)acts+=`<button class="${last?'pri':''}" data-a="nextex">${SES&&SES.i+1>=(SES.type==='test'?TT().length:SES.total)?'Ver resultado':'Siguiente ejercicio'}</button>`;
   else{if(last&&st.place)acts+=`<button class="pri" data-a="place">Colocar el ${st.place[1]}</button>`;if(last&&st.erase!=null)acts+='<button class="pri" data-a="erase">Borrar el error</button>';
-   if(last)acts+='<button data-a="notes">Rellenar notas</button>';acts+='<button data-a="close">Cerrar</button>'}
-  panel(`${head}<h2>${st.title}</h2>${st.body}${st.why?`<div class="why"><b>Por qué cuesta verlo.</b> ${st.why}</div>`:''}<div class="acts">${acts}</div>`)}
+   if(last)acts+='<button data-a="notes">Notas</button>';acts+='<button data-a="close">Cerrar</button>'}
+  if(st.seq)acts+='<button data-a="replay" aria-label="Ver otra vez" title="Ver otra vez">↻</button>';
+  panel(`${head}<h2>${st.title}</h2>${st.body}${st.why?`<div class="why"><b>Por qué cuesta verlo.</b> ${st.why}</div>`:''}<div class="acts">${acts}</div>`);
+  if(st.seq){runSeq(st);return}}
  render()}
+/* explicación animada: cada línea se ilumina a la vez que el tablero */
+function applyF(st){hint.view=st.seq[hint.f];document.querySelectorAll('#panel [data-s]').forEach(li=>{const s=+li.dataset.s;li.classList.toggle('on',s<=hint.f);li.classList.toggle('cur',s===hint.f)});
+ const cur=document.querySelector('#panel li.cur');if(cur&&hint.f>0)cur.scrollIntoView({block:'nearest',behavior:'smooth'});render()}
+function runSeq(st){clearInterval(runSeq.t);hint.f=0;applyF(st);
+ runSeq.t=setInterval(()=>{if(!hint||hint.stage!==2||hint.steps[hint.idx]!==st||hint.f>=st.seq.length-1){clearInterval(runSeq.t);return}hint.f++;applyF(st)},1700)}
+$('panel').addEventListener('click',e=>{const li=e.target.closest('li[data-s]');if(!li||!hint||hint.stage!==2)return;const st=hint.steps[hint.idx];if(!st.seq)return;clearInterval(runSeq.t);hint.f=+li.dataset.s;applyF(st)});
 $('panel').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
  if(a==='skip'){if(G&&G.kind==='ex'&&!G.done)exDone(false);return}
  if(a==='peek'){if(G&&G.mem&&!G.done&&!paused&&G.time>=G.mem.show&&G.time>=G.mem.pk){G.mem.peeks++;G.mem.pk=G.time+3;saveG();render()}return}
- if(a==='nextex'){nextEx();return}
+ if(a==='nextex'){clearInterval(runSeq.t);nextEx();return}
  if(!hint)return;
+ if(a==='replay'){const st=hint.steps[hint.idx];if(st.seq)runSeq(st);return}
+ clearInterval(runSeq.t);
  if(a==='more'){hint.stage=2;hint.idx=0}else if(a==='next')hint.idx++;else if(a==='prev')hint.idx--;
  else if(a==='close')hint=null;else if(a==='notes')autoNotes();
  else if(a==='place'){const [i,d]=hint.steps[hint.idx].place;hint=null;sel=i;const m0=notesMode;notesMode=false;input(d);notesMode=m0;return}
@@ -795,7 +845,8 @@ function snd(kind){if(!P.opts.snd)return;try{AC=AC||new(window.AudioContext||win
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(kind==='ok'?.06:.1,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+(kind==='win'?.45:.22));
   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.5)})}catch(e){}}
 function pushUndo(){undoS.push({v:G.vals.slice(),n:G.notes.slice()});if(undoS.length>200)undoS.shift()}
-function input(d){if(!G||G.done||busy||paused||sel<0||G.given[sel])return;const i=sel;
+function input(d){if(G&&G.kind==='ex'&&G.tgt!=null&&!G.done&&!notesMode)sel=G.tgt;
+ if(!G||G.done||busy||paused||sel<0||G.given[sel])return;const i=sel;
  if(notesMode){if(G.vals[i])return;pushUndo();G.notes[i]^=B(d);after();return}
  if(G.vals[i]===d)return;
  const ok=d===G.sol[i];let mv=null;
@@ -900,6 +951,10 @@ async function loadEx(){busy=true;hint=null;over(spin(SES.type==='test'?`Ronda $
  const cats=SES.type==='test'?(TT()[SES.i].cats||['hs']):[SES.cat];
  newG('ex',r.v?{t:'ex',m:0,v:r.v}:null,r,{limit:SES.type==='test'?TT()[SES.i].lim:0,need:SES.type==='test'?(TT()[SES.i].need||1):1,placed:0,pos:r.puzzle.slice(),mv:r.mv});
  if(Math.max(...cats.map(c=>CATLV[c]))>1){const g=G.vals;for(let i=0;i<81;i++)G.notes[i]=g[i]?0:maskAt(g,i)}
+ if(r.mv){try{const sts=stepsOf(G.pos,r.mv),last=sts[sts.length-1];
+  if(last.place){G.tgt=last.place[0];sel=G.tgt;G.qv=last.qv||{};
+   const pre=sts.length>1?`<b>Primero</b> hay que descartar candidatos (${sts[0].title.split(':')[0]}); las notas te ayudan. <b>Después:</b> `:'';
+   G.q=pre+(last.q||'Encuentra el único número que cabe aquí.')}}catch(e){}}
  panel(idlePanel());render()}
 function exDone(ok){if(!G||G.done)return;G.done=true;SES.res.push({ok,t:G.time,h:G.hints,e:G.errors});
  const mv=G.mv||nextMove(G.pos);
