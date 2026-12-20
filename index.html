@@ -620,6 +620,7 @@ const cap=s=>s[0].toUpperCase()+s.slice(1);
 const lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
 const cells=a=>lst(a.map(nm));
 const dl=m=>lst(digs(m).map(N));
+const dlo=m=>{const a=digs(m).map(d=>'el '+N(d));return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' o '+a[a.length-1]};
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return(h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0')};
 const sec=s=>(Math.round(s*10)/10).toLocaleString('es')+' s';
 const won=()=>P.stats.reduce((a,s)=>a+s.won,0);
@@ -755,28 +756,75 @@ function explain(st,g,chain,cand){
    q:'Mira su fila, su columna y su caja: solo un número del 1 al 9 no aparece en ninguna.',qv:{},
    body:`<ol class="stp">${li.join('')}</ol>`,seq,
    why:WHY.ns(),view:fin,softView:{area:U[18+X(cell)]},place:[cell,d]}}
- const elimTxt=lst(st.elim.map(([i,m])=>`${nm(i)} (${dl(m)})`));
+ /* Técnicas de descarte: cada una se cuenta en pasos que se iluminan sobre el tablero.
+    Las notas en naranja son las que importan; las tachadas en rojo, las que se eliminan. */
+ const ne=st.elim.length,nx=`${ne>1?`las ${ne} casillas`:'la casilla'} con borde rojo`;
  const base={why:WHY[st.t](),view:{elim:st.elim,key:st.cells,cand,keyMask:st.m||(st.d?B(st.d):0)}};
- if(st.t==='pt'){const {d,u,line}=st;return{...base,title:`${T}: el ${d} en ${un(u)}`,soft:`Mira ${un(u)} y el número ${d}. ¿Dónde puede ir dentro de esa caja?`,softView:{area:U[u]},
-  body:`<p>Dentro de ${un(u)}, el ${N(d)} solo puede ir en ${cells(st.cells)}, y todas están en ${un(line)}.</p><p>Vaya donde vaya, el ${N(d)} de ${un(line)} quedará dentro de esa caja. Por tanto se puede eliminar el ${N(d)} del resto de ${un(line)}: ${elimTxt}.</p>`,view:{...base.view,area:[...U[u],...U[line]]}}}
- if(st.t==='cl'){const {d,u,box}=st;return{...base,title:`${T}: el ${d} en ${un(u)}`,soft:`Mira ${un(u)} y el número ${d}. Sus posiciones posibles tienen algo en común.`,softView:{area:U[u]},
-  body:`<p>En ${un(u)}, el ${N(d)} solo puede ir en ${cells(st.cells)}, todas dentro de ${un(box)}.</p><p>Así que el ${N(d)} de ${un(box)} estará en esa línea, y se puede eliminar del resto de la caja: ${elimTxt}.</p>`,view:{...base.view,area:[...U[u],...U[box]]}}}
- if(st.t==='np'||st.t==='nt'){const k=st.cells.length;return{...base,title:`${T} en ${un(st.u)}`,soft:`En ${un(st.u)} hay ${k} celdas que solo comparten ${k} candidatos. Escribe notas en esa zona.`,softView:{area:U[st.u]},
-  body:`<p>En ${un(st.u)}, las celdas ${cells(st.cells)} solo pueden contener ${dl(st.m)}.</p><p>Son ${k} celdas para ${k} números: se los tienen que repartir entre ellas, aunque aún no sepamos en qué orden. Así que ninguna otra celda de ${un(st.u)} puede tener esos números. Se eliminan: ${elimTxt}.</p>`,view:{...base.view,area:U[st.u]}}}
- if(st.t==='hp'||st.t==='ht'){const k=st.cells.length;return{...base,title:`${T} en ${un(st.u)}`,soft:`En ${un(st.u)} hay ${k} números que solo caben en ${k} celdas. Piensa desde los números.`,softView:{area:U[st.u]},
-  body:`<p>En ${un(st.u)}, los números ${dl(st.m)} solo pueden ir en ${cells(st.cells)}.</p><p>Esas ${k} celdas quedan reservadas para ellos, así que cualquier otro candidato que tengan sobra: ${elimTxt}.</p>`,view:{...base.view,area:U[st.u]}}}
- if(st.t==='xw'||st.t==='sf'){const {d,o,base:bl,cross}=st,L=o?'columnas':'filas',Xn=o?'filas':'columnas',nb=bl.map(x=>x+1),nc=cross.map(x=>x+1).sort((a,b)=>a-b);
-  const area=[];bl.forEach(l=>area.push(...U[(o?9:0)+l]));
-  return{...base,title:`${T} del ${d}`,soft:`Fíjate en el número ${d} en las ${L} ${lst(nb)}: tiene muy pocos sitios.`,softView:{area},
-  body:`<p>En las ${L} ${lst(nb)}, el ${N(d)} solo puede ir en las ${Xn} ${lst(nc)}.</p><p>Cada una de esas ${L} necesita su ${N(d)}, y entre todas ocupan exactamente esas ${Xn}. Así que el ${N(d)} de las ${Xn} ${lst(nc)} estará en las ${L} ${lst(nb)}, y se elimina del resto de esas ${Xn}: ${elimTxt}.</p>`,view:{...base.view,area}}}
- if(st.t==='cg'){const cg=CAGES[st.k],E=cg.cells.filter(i=>!g[i]),combTxt=lst(st.valid.map(cb=>cb.join('+')));
-  return{...base,title:`${T}: la jaula de ${cg.sum}`,soft:`Mira la jaula resaltada: con una suma de ${cg.sum} hay pocas combinaciones posibles.`,softView:{area:cg.cells},
-  body:`<p>La jaula ${cells(cg.cells)} suma ${N(cg.sum)}${st.placed.length?` y ya tiene ${lst(st.placed.map(N))}, así que ${E.length===1?'a su celda libre le queda':`a sus ${E.length} celdas libres les quedan`} ${N(cg.sum-st.placed.reduce((a,b)=>a+b,0))}`:''}.</p><p>Con números distintos y teniendo en cuenta lo que ya hay en sus filas, columnas y cajas, las únicas combinaciones posibles son: <b>${combTxt}</b>.</p><p>Por eso se eliminan: ${elimTxt}.</p>`,view:{...base.view,area:cg.cells,key:E,keyMask:0}}}
- if(st.t==='r45'){const {u,cell,v,pl}=st;
-  const body=st.kind==='in'?`<p>${un(u)[0].toUpperCase()+un(u).slice(1)} suma 45, como todas las unidades. Las jaulas que caben enteras dentro suman ${N(st.Sin)}${pl?` y las cifras ya colocadas fuera de ellas suman ${N(pl)}`:''}.</p><p>La celda que queda, ${nm(cell)}, tiene que valer 45 − ${st.Sin}${pl?' − '+pl:''} = ${N(v)}.</p>`:`<p>Las jaulas que tocan ${un(u)} suman en total ${N(st.tot)}. Como la unidad suma 45, lo que sobresale de ella suma ${st.tot} − 45 = ${N(st.tot-45)}.</p><p>${pl?`Las cifras ya colocadas que sobresalen suman ${N(pl)}, así que `:''}la única celda libre que sobresale, ${nm(cell)}, vale ${N(v)}.</p>`;
-  return{...base,title:`${T}: ${nm(cell)} vale ${v}`,soft:`Suma las jaulas de ${un(u)}: recuerda que toda fila, columna o caja suma 45.`,softView:{area:U[u]},body,view:{area:U[u],key:[cell],tgt:cell,elim:st.elim,cand,keyMask:B(v)}}}
- if(st.t==='xy'){const {pivot,x,y,d,a,b}=st;return{...base,title:`${T}: elimina el ${d}`,soft:`Busca tres celdas con dos candidatos cada una alrededor de ${nm(pivot)}.`,softView:{area:[pivot]},
-  body:`<p>El pivote ${nm(pivot)} solo puede ser ${N(a)} o ${N(b)}. Ve a ${nm(x)} {${a},${d}} y a ${nm(y)} {${b},${d}}.</p><ul><li>Si el pivote es ${N(a)}, ${nm(x)} tiene que ser ${N(d)}.</li><li>Si el pivote es ${N(b)}, ${nm(y)} tiene que ser ${N(d)}.</li></ul><p>En cualquier caso una de las dos «pinzas» es ${N(d)}, así que una celda que vea a ambas no puede ser ${N(d)}: ${elimTxt}.</p>`,view:{...base.view,keyMask:0}}}}
+ const mk=(fr,fin)=>{const seq=fr.map(f=>f[2]);seq.push(fin);
+  const ic=k=>k==='?'?'<i>?</i>':k==='x'?'<i class="x">✕</i>':`<i>${k}</i>`;
+  return{seq,view:fin,body:`<ol class="stp">${fr.map((f,k)=>`<li data-s="${k}">${ic(f[0])}<span>${f[1]}</span></li>`).join('')}<li data-s="${fr.length}"><i class="x">✕</i><span>${fr.fin}</span></li></ol>`}};
+ if(st.t==='pt'){const {d,u,line}=st,km=B(d),A=[...U[u],...U[line]];
+  const fr=[['?',`Mira ${un(u)} (resaltada) y piensa solo en el número ${N(d)}. ¿Dónde puede ir dentro de ella?`,{area:U[u]}],
+   ['1',`Dentro de la caja, el ${N(d)} solo cabe en ${st.cells.length} casillas (notas naranjas). Y todas están en ${un(line)}.`,{area:U[u],key:st.cells,cand,keyMask:km}],
+   ['2',`La caja necesita su ${N(d)}, y caiga donde caiga estará en ${un(line)}. Así que el ${N(d)} de ${un(line)} ya está «reservado» dentro de esta caja.`,{area:A,key:st.cells,cand,keyMask:km}]];
+  fr.fin=`Por eso en el resto de ${un(line)} no puede haber otro ${N(d)}: se tacha de ${nx}.`;
+  return{...base,...mk(fr,{...base.view,area:A}),title:`${T}: el ${d} en ${un(u)}`,soft:`Mira ${un(u)} y el número ${d}. ¿Dónde puede ir dentro de esa caja?`,softView:{area:U[u]},
+   q:`Mira el número ${d} dentro de ${un(u)} (resaltada).`,qv:{area:U[u]}}}
+ if(st.t==='cl'){const {d,u,box}=st,km=B(d),A=[...U[u],...U[box]];
+  const fr=[['?',`Mira ${un(u)} (resaltada) y piensa solo en el número ${N(d)}.`,{area:U[u]}],
+   ['1',`En esta línea el ${N(d)} solo cabe en ${st.cells.length} casillas (notas naranjas), y todas caen dentro de la misma caja.`,{area:U[u],key:st.cells,cand,keyMask:km}],
+   ['2',`La línea necesita su ${N(d)} y solo puede ponerlo dentro de esa caja. Así que el ${N(d)} de la caja tiene que estar en esta línea.`,{area:A,key:st.cells,cand,keyMask:km}]];
+  fr.fin=`En el resto de la caja ya no puede ir el ${N(d)}: se tacha de ${nx}.`;
+  return{...base,...mk(fr,{...base.view,area:A}),title:`${T}: el ${d} en ${un(u)}`,soft:`Mira ${un(u)} y el número ${d}. Sus posiciones posibles tienen algo en común.`,softView:{area:U[u]},
+   q:`Mira el número ${d} en ${un(u)} (resaltada).`,qv:{area:U[u]}}}
+ if(st.t==='np'||st.t==='nt'){const k=st.cells.length,A=U[st.u];
+  const fr=[['?',`Mira ${un(st.u)} (resaltada) con las notas de cada casilla.`,{area:A,key:A.filter(i=>!g[i]),cand,keyMask:0}],
+   ['1',`Estas ${k} casillas solo admiten ${dl(st.m)} entre todas (en naranja).`,{area:A,key:st.cells,cand,keyMask:st.m}],
+   ['2',`Son ${k} casillas para ${k} números: se los tienen que repartir entre ellas. Todavía no sabemos cuál va en cada una, pero ya están «ocupados».`,{area:A,key:st.cells,cand,keyMask:st.m,blk:st.cells}]];
+  fr.fin=`Ninguna otra casilla de ${un(st.u)} puede tener ${dlo(st.m)}: se tachan de ${nx}.`;
+  return{...base,...mk(fr,{...base.view,area:A}),title:`${T} en ${un(st.u)}`,soft:`En ${un(st.u)} hay ${k} celdas que solo comparten ${k} candidatos. Escribe notas en esa zona.`,softView:{area:A},
+   q:`Mira las notas de ${un(st.u)} (resaltada).`,qv:{area:A}}}
+ if(st.t==='hp'||st.t==='ht'){const k=st.cells.length,A=U[st.u];
+  const fr=[['?',`Mira ${un(st.u)} (resaltada) y piensa en los números ${dl(st.m)}: ¿dónde pueden ir?`,{area:A}],
+   ['1',`Los números ${dl(st.m)} solo caben en estas ${k} casillas (en naranja). En ninguna otra de la ${un(st.u).split(' ')[1]} aparecen.`,{area:A,key:st.cells,cand,keyMask:st.m}],
+   ['2',`Así que esas ${k} casillas quedan reservadas para ellos: cada una será uno de ${dl(st.m)}.`,{area:A,key:st.cells,cand,keyMask:st.m,blk:st.cells}]];
+  fr.fin=`Los demás candidatos de esas casillas sobran: se tachan (${nx}).`;
+  return{...base,...mk(fr,{...base.view,area:A}),title:`${T} en ${un(st.u)}`,soft:`En ${un(st.u)} hay ${k} números que solo caben en ${k} celdas. Piensa desde los números.`,softView:{area:A},
+   q:`Mira dónde pueden ir los números de ${un(st.u)} (resaltada).`,qv:{area:A}}}
+ if(st.t==='xw'||st.t==='sf'){const {d,o,base:bl,cross}=st,L=o?'columnas':'filas',L1=o?'columna':'fila',Xn=o?'filas':'columnas',nb=bl.map(x=>x+1),nc=cross.map(x=>x+1).sort((a,b)=>a-b),km=B(d);
+  const lineOf=c=>o?C(c):R(c),area=[],keyAcc=[],fr=[['?',`Piensa solo en el número ${N(d)}. Vamos a ver dónde puede ir en ${bl.length} ${L}.`,{}]];
+  bl.forEach((l,k)=>{area.push(...U[(o?9:0)+l]);const kc=st.cells.filter(c=>lineOf(c)===l);keyAcc.push(...kc);
+   fr.push([String(k+1),`En la ${L1} ${l+1}, el ${N(d)} solo puede ir en ${kc.length} casillas (notas naranjas).`,{area:area.slice(),key:keyAcc.slice(),cand,keyMask:km}])});
+  const cr=[];cross.forEach(c=>cr.push(...U[(o?0:9)+c]));
+  fr.push([String(bl.length+1),`Fíjate: todas esas casillas caen en solo ${cross.length} ${Xn} (${lst(nc)}). Cada una de las ${L} necesita su ${N(d)}, así que esas ${Xn} ya tienen su ${N(d)} dentro de estas ${L}.`,{area:[...area,...cr],key:keyAcc,cand,keyMask:km,blk:keyAcc}]);
+  fr.fin=`En el resto de las ${Xn} ${lst(nc)} ya no cabe otro ${N(d)}: se tacha de ${nx}.`;
+  return{...base,...mk(fr,{...base.view,area:[...area,...cr]}),title:`${T} del ${d}`,soft:`Fíjate en el número ${d} en las ${L} ${lst(nb)}: tiene muy pocos sitios.`,softView:{area},
+   q:`Fíjate en el número ${d}: en algunas ${L} tiene muy pocos sitios.`,qv:{}}}
+ if(st.t==='cg'){const cg=CAGES[st.k],E=cg.cells.filter(i=>!g[i]),combTxt=lst(st.valid.map(cb=>cb.join('+'))),rest=cg.sum-st.placed.reduce((a,b)=>a+b,0);
+  const fr=[['?',`Esta jaula (resaltada) suma ${N(cg.sum)} y sus números no se repiten.`,{area:cg.cells}]];
+  if(st.placed.length)fr.push(['1',`Ya tiene ${lst(st.placed.map(N))}, así que ${E.length===1?'a su casilla libre le queda':`a sus ${E.length} casillas libres les quedan`} ${N(rest)}.`,{area:cg.cells,key:E,cand,keyMask:0}]);
+  fr.push([String(fr.length),`Teniendo en cuenta lo que ya ven en sus filas, columnas y cajas, solo valen estas combinaciones: <b>${combTxt}</b>.`,{area:cg.cells,key:E,cand,keyMask:0,blk:E}]);
+  fr.fin=`Los candidatos que no salen en esas combinaciones sobran: se tachan (${nx}).`;
+  return{...base,...mk(fr,{...base.view,area:cg.cells,key:E,keyMask:0}),title:`${T}: la jaula de ${cg.sum}`,soft:`Mira la jaula resaltada: con una suma de ${cg.sum} hay pocas combinaciones posibles.`,softView:{area:cg.cells},
+   q:`Mira la jaula de ${cg.sum} (resaltada): ¿qué combinaciones de números caben?`,qv:{area:cg.cells}}}
+ if(st.t==='r45'){const {u,cell,v,pl}=st,A=U[u];
+  const fr=[['?',`${cap(un(u))} (resaltada) suma 45, como todas las filas, columnas y cajas.`,{area:A}]];
+  if(st.kind==='in'){fr.push(['1',`Las jaulas que caben enteras dentro de ella suman ${N(st.Sin)}${pl?`, y los números ya puestos fuera de esas jaulas suman ${N(pl)}`:''}.`,{area:A}]);
+   fr.push(['2',`Solo queda la casilla naranja: 45 − ${st.Sin}${pl?' − '+pl:''} = ${N(v)}.`,{area:A,tgt:cell,key:[cell],cand,keyMask:B(v)}])}
+  else{fr.push(['1',`Las jaulas que la tocan suman ${N(st.tot)} en total. Como la unidad suma 45, lo que sobresale suma ${st.tot} − 45 = ${N(st.tot-45)}.`,{area:A}]);
+   fr.push(['2',`${pl?`Los números ya puestos que sobresalen suman ${N(pl)}, así que l`:'L'}a casilla naranja (la única libre que sobresale) vale ${N(v)}.`,{area:A,tgt:cell,key:[cell],cand,keyMask:B(v)}])}
+  fr.fin=`Por eso los demás candidatos de la casilla naranja se tachan: solo puede ser ${N(v)}.`;
+  return{...base,...mk(fr,{area:A,key:[cell],tgt:cell,elim:st.elim,cand,keyMask:B(v)}),title:`${T}: la casilla vale ${v}`,soft:`Suma las jaulas de ${un(u)}: recuerda que toda fila, columna o caja suma 45.`,softView:{area:A},
+   q:`Suma las jaulas de ${un(u)} (resaltada): toda fila, columna o caja suma 45.`,qv:{area:A}}}
+ if(st.t==='xy'){const {pivot,x,y,d,a,b}=st,K=[pivot,x,y],bd=[[pivot,'P'],[x,'A'],[y,'B']];
+  const fr=[['P',`La casilla <b>P</b> solo puede ser ${N(a)} o ${N(b)}.`,{key:[pivot],cand,keyMask:0,bdg:[[pivot,'P']]}],
+   ['A',`La casilla <b>A</b> ve a P y solo puede ser ${N(a)} o ${N(d)}.`,{key:[pivot,x],cand,keyMask:0,bdg:bd.slice(0,2)}],
+   ['B',`La casilla <b>B</b> ve a P y solo puede ser ${N(b)} o ${N(d)}.`,{key:K,cand,keyMask:0,bdg:bd}],
+   ['1',`Si P es ${N(a)}, A no puede ser ${N(a)} → A es ${N(d)}.`,{key:K,cand,keyMask:0,bdg:bd,blk:[pivot,x]}],
+   ['2',`Si P es ${N(b)}, B no puede ser ${N(b)} → B es ${N(d)}.`,{key:K,cand,keyMask:0,bdg:bd,blk:[pivot,y]}]];
+  fr.fin=`Pase lo que pase, A o B será ${N(d)}. Una casilla que vea a A y a B a la vez no puede ser ${N(d)}: se tacha (${nx}).`;
+  return{...base,...mk(fr,{...base.view,keyMask:0,bdg:bd}),title:`${T}: elimina el ${d}`,soft:`Busca tres celdas con dos candidatos cada una alrededor de ${nm(pivot)}.`,softView:{area:[pivot]},
+   q:'Busca tres casillas con solo dos candidatos que se «vean» entre sí.',qv:{}}}}
 function stepsOf(g,mv){const sts=mv.chain.map(c=>c.st),steps=mv.chain.map(c=>explain(c.st,g,sts,c.cand));steps.push(explain(mv.st,g,sts,mv.cand));return steps}
 const cleanG=()=>G.vals.map((v,i)=>v===G.sol[i]?v:0);
 function buildHint(){
@@ -953,7 +1001,8 @@ async function loadEx(){busy=true;hint=null;over(spin(SES.type==='test'?`Ronda $
  if(Math.max(...cats.map(c=>CATLV[c]))>1){const g=G.vals;for(let i=0;i<81;i++)G.notes[i]=g[i]?0:maskAt(g,i)}
  if(r.mv){try{const sts=stepsOf(G.pos,r.mv),last=sts[sts.length-1];
   if(last.place){G.tgt=last.place[0];sel=G.tgt;G.qv=last.qv||{};
-   const pre=sts.length>1?`<b>Primero</b> hay que descartar candidatos (${sts[0].title.split(':')[0]}); las notas te ayudan. <b>Después:</b> `:'';
+   const tn=[...new Set(sts.slice(0,-1).map(s=>s.title.split(':')[0].split(' en ')[0].replace(/ del \d$/,'')))];
+   const pre=sts.length>1?`<b>Antes</b> hay que descartar candidatos con: ${lst(tn.map(t=>'<b>'+(t.includes('-')?t:t.toLowerCase())+'</b>'))}. Para empezar: ${sts[0].q||'usa las notas.'}<br><b>Al final:</b> `:'';if(sts.length>1&&sts[0].qv&&sts[0].qv.area)G.qv=sts[0].qv;
    G.q=pre+(last.q||'Encuentra el único número que cabe aquí.')}}catch(e){}}
  panel(idlePanel());render()}
 function exDone(ok){if(!G||G.done)return;G.done=true;SES.res.push({ok,t:G.time,h:G.hints,e:G.errors});
