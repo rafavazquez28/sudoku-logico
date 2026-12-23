@@ -1,6 +1,6 @@
 /* Sudoku lógico: funciona sin conexión.
    Sube VERSION cada vez que cambies index.html para que el móvil coja la nueva versión. */
-const VERSION = 'sudoku-v3';
+const VERSION = 'sudoku-v4';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

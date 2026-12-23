@@ -258,6 +258,18 @@ dialog p{margin:0 0 8px;font-size:15px}
  .tiles{grid-auto-rows:minmax(46px,1fr);gap:6px}.tile .ic{width:30px;height:30px}
  .lvg{grid-auto-rows:minmax(36px,1fr);gap:5px}.lvinfo p{-webkit-line-clamp:1}}
 @media(max-width:360px){.ach{padding:3px 4px;gap:4px}.ach i{width:16px;height:16px;font-size:9px}.ach b{font-size:9.5px}}
+/* sin panel: el espacio es para jugar */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.helpb{margin-top:10px;min-height:44px;padding:0 16px;color:#fff;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:899px),(max-height:520px){
+ .pl.nop .info{display:contents}.pl.nop .panel{display:none}
+ .pl.nop .msg{position:fixed;z-index:8;top:max(8px,env(safe-area-inset-top));left:12px;right:12px;box-shadow:0 10px 30px rgba(0,0,30,.45);pointer-events:none}
+ .pl.nop .pad{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr);gap:7px!important;max-height:300px}
+ .pl.nop .pad button{height:auto!important;min-height:0;font-size:clamp(22px,4.2dvh,32px)}
+ .pl.nop .pad button small{right:9px;bottom:5px}}
+@media(orientation:portrait) and (max-width:899px){
+ .pl.nop{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"b" "t" "p"}
+ .pl.nop .bwrap{width:min(100%,calc(100dvh - 292px),680px)}}
 /* pantallas muy grandes */
 @media(min-width:1400px){#app{max-width:1360px}}
 /* horizontal: móvil o tablet tumbados */
@@ -275,6 +287,13 @@ dialog p{margin:0 0 8px;font-size:15px}
  .seg button{min-height:32px}.seg{padding:3px}.sheet{padding:10px 12px}.lvbox{gap:7px}.lvinfo p,.lvbox>.sub{display:none}.lvinfo .btn{min-height:36px}
  .lvg{grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(34px,1fr);gap:5px}.lv{font-size:15px}.lv small{min-height:0;font-size:9px}.tgrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr)}.tc small{display:none}
  .achg{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(32px,1fr)}}
+@media(orientation:landscape) and (max-width:899px),(orientation:landscape) and (max-height:520px){.pl.nop{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"b t" "b p"}}
+.ach b,.tc b{overflow-wrap:anywhere}
+/* aguanta la letra grande del sistema */
+.top h2{min-width:max-content}.top .meta{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile b{white-space:normal;line-height:1.15;overflow-wrap:anywhere}.seg button{padding:0 2px}
+@media(orientation:portrait) and (max-height:720px){.tc small{display:none}.tc{padding:6px 10px}.pl:not(.nop) .panel>.k:first-child{display:none}.panel h2{font-size:16px}}
+@media(max-width:420px){#v-train .meta{display:none}}
 </style>
 </head>
 <body>
@@ -591,7 +610,7 @@ function normalize(p){p=p&&typeof p==='object'?p:{};
  for(const k of ['levels','ach','train','tech','daily'])p[k]=p[k]&&typeof p[k]==='object'?p[k]:{};
  for(let m=0;m<4;m++)p.levels[m]=p.levels[m]||{};
  p.log=Array.isArray(p.log)?p.log:[];p.sprint=p.sprint||{best:0,n:0};p.sprint.v=p.sprint.v||{d:0,k:0};p.opts=p.opts||{limit:false,hl:true,clean:true};if(p.opts.snd==null)p.opts.snd=true;p.mem=p.mem||{n:0,show:30,best:0};
- p.vstats=p.vstats&&typeof p.vstats==='object'?p.vstats:{};p.vtest=p.vtest&&typeof p.vtest==='object'?p.vtest:{};p.play=+p.play||0;p.upd=+p.upd||0;return p}
+ p.vstats=p.vstats&&typeof p.vstats==='object'?p.vstats:{};p.vtest=p.vtest&&typeof p.vtest==='object'?p.vtest:{};p.play=+p.play||0;if(!p.seen||typeof p.seen!=='object')p.seen=p.play>60?{c:1}:{};p.upd=+p.upd||0;return p}
 let P=(()=>{try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){return normalize(null)}})();
 let dbDoc=null,writing=false,dirty=false,syncT=0;
 function saveP(){P.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}dirty=true;clearTimeout(syncT);syncT=setTimeout(flush,1500)}
@@ -634,7 +653,7 @@ const padBtns=[...$('pad').children];
 function label(){if(!G)return'Sudoku';const s=G.src||{};
  if(G.kind==='sprint')return`Sprint${G.v!=='c'?' '+VNAME[G.v].toLowerCase():''} · <b>${SES?.score||0}</b> números`;
  if(G.kind==='ex')return SES?.type==='test'?`Prueba de nivel${SES.v&&SES.v!=='c'?' '+VNAME[SES.v].toLowerCase():''} · ronda ${SES.i+1} de ${TT().length}`:`${CATS[SES?.cat]||''} · ${(SES?.i||0)+1} de ${SES?.total||10}`;
- if(s.t==='mem')return G.time<G.mem.show?`Memoria · se ocultan en <b>${G.mem.show-G.time} s</b>`:`Memoria · miradas <b>${G.mem.peeks}</b>`;
+ if(s.t==='mem')return G.time<G.mem.show?`Quedan <b>${G.mem.show-G.time} s</b>`:`Memoria · miradas <b>${G.mem.peeks}</b>`;
  const pre=`${s.v&&s.v!=='c'?VNAME[s.v]+' · ':''}${modeInfo(s.v,s.m).n}`;
  if(s.t==='level')return`${pre} · nivel ${s.k}`;if(s.t==='daily')return`Reto del día · ${pre}`;return`${pre} · partida libre`}
 function render(){document.body.classList.toggle('xpl',!!(hint&&hint.stage===2&&view==='play'));
@@ -663,14 +682,19 @@ function render(){document.body.classList.toggle('xpl',!!(hint&&hint.stage===2&&
  padBtns.forEach((b,k)=>{const d=k+1;b.querySelector('small').textContent=9-cnt[d]||'';b.classList.toggle('done',cnt[d]>=9)});
  $('pad').classList.toggle('notes',notesMode);$('notesbtn').setAttribute('aria-pressed',notesMode);
  $('errs').textContent=G.errors+(P.opts.limit&&G.kind==='game'?'/3':'');$('hints').textContent=G.hints;
- $('lbl').innerHTML=label();$('hintbtn').disabled=G.kind==='sprint'||(G.kind==='ex'&&SES?.type==='test')||!!G.mem;$('auto').disabled=!!G.mem;
+ $('lbl').innerHTML=label();$('hintbtn').disabled=G.kind==='sprint'||(G.kind==='ex'&&SES?.type==='test')||!!(G.mem&&(G.time<G.mem.show||G.time<G.mem.pk));$('hintbtn').lastElementChild.textContent=G.mem?'Mirar':'Pista';$('auto').disabled=!!G.mem;
  drawTime()}
 function drawTime(){if(!G)return;const t=$('time');if(G.mem)$('lbl').innerHTML=label();t.textContent=G.limit?fmt(G.limit-G.time):fmt(G.time);t.classList.toggle('warn',!!G.limit&&G.limit-G.time<=10)}
 
 /* ================= PANEL ================= */
-const IDLE=()=>`<p class="k">Cómo jugar</p><h2>Elige una celda y un número</h2>
-<p>Las pistas son libres: úsalas para aprender. Primero te digo dónde mirar; si lo pides, te explico el razonamiento completo y por qué era fácil pasarlo por alto.</p>
-<div class="why">Consejo: piensa desde los números, no solo desde las celdas. Elige un número y recorre las cajas preguntando «¿dónde puede ir aquí?».</div>`;
+const IDLE=()=>'';
+const HELP={
+ c:['Cómo jugar','<p>Toca una casilla y luego un número. Cada fila, columna y caja lleva del 1 al 9 sin repetir.</p><p>Si te atascas, pulsa <b>Pista</b>: primero te digo dónde mirar y, si quieres, te lo explico paso a paso. Son libres.</p>'],
+ d:['Sudoku diagonal','<p>Como el clásico, pero las dos diagonales sombreadas también llevan del 1 al 9 sin repetir.</p><p>Empieza por el centro: pertenece a las dos.</p>'],
+ k:['Sudoku Killer','<p>Cada jaula punteada indica la suma de sus casillas, y dentro no se repiten números.</p><p>Empieza por las jaulas con una sola combinación: 3 es 1+2, 4 es 1+3, 16 es 7+9 y 17 es 8+9.</p><p><b>Regla del 45:</b> cada fila, columna y caja suma 45.</p>'],
+ mem:['Modo memoria','<p>Memoriza las cifras de partida: pasado el tiempo se ocultan y verás un punto en su lugar. Tus números siguen visibles.</p><p>Si lo necesitas, pulsa <b>Mirar</b> para verlas 3 segundos.</p>']};
+const helpKey=()=>G&&G.mem?'mem':G&&G.v==='k'?'k':G&&G.v==='d'?'d':'c';
+function showHelp(k){const nw=!P.seen[k];P.seen[k]=1;saveP();return openDlg(`<h2>${HELP[k][0]}</h2>${HELP[k][1]}${nw?'<p class="sub">Solo sale esta vez. Lo tienes siempre en Pausa → Cómo jugar.</p>':''}<div class="acts"><button class="pri" data-n="ok">Entendido</button></div>`)}
 const TEST=[
  {h:'Velocidad: coloca 5 números',p:'Tablero fácil. Coloca 5 números correctos lo antes posible.',lim:120,need:5},
  {h:'Busca en filas y columnas',p:'Hay un número que solo cabe en un sitio de una fila o columna. Encuéntralo y colócalo.',lim:90,cats:['hsl']},
@@ -686,16 +710,11 @@ const TESTS={c:TEST,
   {h:'Regla del 45',p:'Suma las jaulas de una fila, columna o caja: la que sobra revela una celda.',lim:180,cats:['r45']}]};
 const TT=()=>TESTS[SES?.v||'c'];
 function idlePanel(){if(!G)return IDLE();
- if(G.kind==='game'&&G.v==='k')return`<p class="k">Killer</p><h2>Suma y deduce</h2><p>Cada jaula punteada muestra la suma de sus celdas, y dentro de una jaula no se repiten números. Empieza por las jaulas con combinaciones únicas: 3 en dos celdas es 1+2, 4 es 1+3, 16 es 7+9, 17 es 8+9.</p><div class="why"><b>Regla del 45.</b> Cada fila, columna y caja suma 45: si sumas las jaulas que caben dentro de una unidad, sabrás cuánto vale lo que queda.</div>`;
- if(G.kind==='game'&&G.v==='d')return`<p class="k">Diagonal</p><h2>Dos unidades más</h2><p>Además de filas, columnas y cajas, las dos diagonales sombreadas deben contener del 1 al 9 sin repetir.</p><div class="why">Consejo: las celdas de las diagonales tienen más restricciones, así que suelen resolverse antes. Empieza mirando el centro, que pertenece a las dos.</div>`;
- if(G.mem)return`<p class="k">Memoria de trabajo</p><h2>Memoriza las cifras de partida</h2><p>Tienes ${G.mem.show} segundos para mirarlas. Después se ocultan (verás un punto) y tendrás que completar el sudoku recordándolas. Tus propios números siguen visibles.</p>
- <div class="why">Truco: no intentes memorizarlo todo. Fíjate en las cajas más llenas y en los números que más se repiten; el resto lo deducirás.</div><div class="acts"><button data-a="peek">Mirar 3 segundos</button></div>`;
- if(G.kind==='sprint')return`<p class="k">Sprint de 60 segundos</p><h2>Coloca todos los que puedas</h2><p>Cada acierto suma 1 y cada error resta 1. Cuando completes el tablero aparece otro.</p><div class="why">${G.v==="k"?"Truco: empieza por las jaulas pequeñas con una sola combinación posible y las celdas que les faltan.":G.v==="d"?"Truco: las celdas de las diagonales tienen más restricciones; empieza por ellas.":"Truco: recorre los números del 1 al 9 y busca en cada caja el sitio único."}</div>`;
  if(G.kind==='ex'){const Q=G.tgt!=null?`<h2>¿Qué número va en la casilla naranja?</h2><div class="qbox">${G.q}</div>`:'';
   if(SES.type==='test'){const t=TT()[SES.i];return`<p class="k">Prueba de nivel${SES.v!=='c'?' '+VNAME[SES.v].toLowerCase():''} · ronda ${SES.i+1} de ${TT().length} · ${t.h}</p>${Q||`<h2>${t.h}</h2><p>${t.p}</p>`}<p class="sub">Tiempo máximo: ${fmt(t.lim)}. Sin pistas: si no lo ves, pulsa «No lo veo» y te lo explico.</p><div class="acts"><button data-a="skip">No lo veo</button></div>`}
-  const L=LEARN.find(l=>l.c===SES.cat);return`<p class="k">Entrenamiento · ${CATS[SES.cat]} · ${SES.i+1} de ${SES.total}</p>${Q||`<h2>${CATS[SES.cat]}</h2><p>Coloca el número que se desbloquea con esta técnica.</p>`}<div class="why"><b>Recuerda.</b> ${L.d} ${L.t}</div><div class="acts"><button data-a="skip">No lo veo</button></div>`}
+  const L=LEARN.find(l=>l.c===SES.cat);return`<p class="k">Entrenamiento · ${CATS[SES.cat]} · ${SES.i+1} de ${SES.total}</p>${Q||`<h2>${CATS[SES.cat]}</h2><p>Coloca el número que se desbloquea con esta técnica.</p>`}${SES.i?'':`<div class="why"><b>Recuerda.</b> ${L.d} ${L.t}</div>`}<div class="acts"><button data-a="skip">No lo veo</button></div>`}
  return IDLE()}
-const panel=html=>{$('panel').innerHTML=html};
+const panel=html=>{$('panel').innerHTML=html;document.querySelector('.pl').classList.toggle('nop',!html)};
 function showMsg(html){const m=$('msg');m.innerHTML=html;m.className='msg on';clearTimeout(showMsg.t);showMsg.t=setTimeout(()=>m.className='msg',7000)}
 function toast(t){$('toastin').innerHTML=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),4200)}
 
@@ -836,7 +855,8 @@ function buildHint(){
  if(mv)return{kind:'step',steps:stepsOf(g,mv)};
  const e=G.vals.findIndex(v=>!v);
  return{kind:'step',steps:[{title:'Sin paso sencillo',soft:'Este tablero exige una técnica que aún no sé explicar.',body:`<p>Te revelo ${nm(e)} para que puedas continuar.</p>`,why:'',view:{tgt:e},softView:{tgt:e},place:[e,G.sol[e]]}]}}
-function startHint(){if(!G||G.done||busy||paused)return;
+function peek(){if(G&&G.mem&&!G.done&&!paused&&G.time>=G.mem.show&&G.time>=G.mem.pk){G.mem.peeks++;G.mem.pk=G.time+3;saveG();render()}}
+function startHint(){if(!G||G.done||busy||paused)return;if(G.mem){peek();return}$('msg').className='msg';
  if(G.kind==='sprint'||(G.kind==='ex'&&SES.type==='test')){showMsg('Aquí no hay pistas. En la prueba puedes pulsar «No lo veo».');return}
  hint=buildHint();hint.stage=1;hint.idx=0;G.hints++;G.hf=1;saveG();drawHint()}
 function drawHint(){if(!hint){panel(idlePanel());render();return}
@@ -863,7 +883,6 @@ function runSeq(st){clearInterval(runSeq.t);hint.f=0;applyF(st);
 $('panel').addEventListener('click',e=>{const li=e.target.closest('li[data-s]');if(!li||!hint||hint.stage!==2)return;const st=hint.steps[hint.idx];if(!st.seq)return;clearInterval(runSeq.t);hint.f=+li.dataset.s;applyF(st)});
 $('panel').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
  if(a==='skip'){if(G&&G.kind==='ex'&&!G.done)exDone(false);return}
- if(a==='peek'){if(G&&G.mem&&!G.done&&!paused&&G.time>=G.mem.show&&G.time>=G.mem.pk){G.mem.peeks++;G.mem.pk=G.time+3;saveG();render()}return}
  if(a==='nextex'){clearInterval(runSeq.t);nextEx();return}
  if(!hint)return;
  if(a==='replay'){const st=hint.steps[hint.idx];if(st.seq)runSeq(st);return}
@@ -946,7 +965,7 @@ async function startGame(src){if(busy)return;if(!await confirmLeave())return;
  over(spin(`Creando un sudoku ${modeInfo(v,src.m).adj}`,'Comprobando solución única y la dificultad justa…'));
  const r=await generate(cfgFor(src.m,k,v),seed,onTry(v==='k'?'Ajustando las jaulas':'Buscando un tablero que exija la técnica adecuada'));
  if(!r){busy=false;over(null);showMsg('No he podido crear ese tablero. Prueba otra vez.');return}
- busy=false;over(null);newG('game',src,r,src.t==='mem'?{mem:{show:P.mem.show,peeks:0,pk:0}}:{});saveG();panel(idlePanel());render()}
+ busy=false;over(null);newG('game',src,r,src.t==='mem'?{mem:{show:P.mem.show,peeks:0,pk:0}}:{});saveG();panel(idlePanel());render();if(!P.seen[helpKey()])showHelp(helpKey())}
 function stars(){return 1+(G.errors===0?1:0)+(G.time<=modeInfo(G.v,G.mode).target?1:0)}
 function statOf(key){if(/^\d$/.test(key))return P.stats[+key];return P.vstats[key]=P.vstats[key]||{won:0,lost:0,best:0,tt:0,te:0,th:0}}
 function analysis(){const mv=G.moves;if(mv.length<3)return{html:'',spm:0};
@@ -1228,9 +1247,10 @@ $('impb').onclick=async()=>{const pre='';
 renderInst();
 $('stabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.st;[...$('stabs').children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));document.querySelectorAll('.stab').forEach((x,j)=>x.classList.toggle('on',j===i))});
 function setPause(p){if(!G||G.done||busy)return;paused=p;
- if(p)over(`<strong>En pausa</strong><p>${fmt(G.time)} · el tablero está oculto</p><button class="cta" id="resume">Continuar</button>`);else over(null);
+ if(p)over(`<strong>En pausa</strong><p>${fmt(G.time)} · el tablero está oculto</p><button class="cta" id="resume">Continuar</button>${G.kind==='game'?'<br><button class="helpb" id="helpb">Cómo jugar</button>':''}`);else over(null);
  board.style.filter=p?'blur(10px)':''}
 $('overin').addEventListener('click',e=>{if(e.target.id==='resume')setPause(false)});
+$('over').addEventListener('click',e=>{if(e.target.closest('#helpb'))showHelp(helpKey())});
 $('pause').addEventListener('click',()=>setPause(!paused));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.done&&!busy&&G.kind==='game')setPause(true)});
 setInterval(()=>{if(!G||G.done||paused||busy||document.hidden||view!=='play'||$('dlg').open)return;G.time++;P.play++;if(G.mem&&(G.time===G.mem.show||G.time===G.mem.pk))render();else drawTime();
